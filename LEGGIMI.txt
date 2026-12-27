@@ -1,0 +1,53 @@
+BLOSSOM CLIENT
+
+COME SI APRE
+Doppio clic su  "Blossom Client.exe"
+(Windows puo' dire "app sconosciuta": clicca "Maggiori informazioni" > "Esegui comunque")
+
+COSA SUCCEDE
+1. Intro Python con il primo giro della rosa (una volta sola), poi si chiude del tutto.
+2. Mini app con la rosa sempre in fiore: "Open Blossom Client" oppure "Exit".
+3. "Open Blossom Client" apre il client.
+
+NEL CLIENT
+- Colonna a sinistra > "FastFlag": incolla le flag in formato JSON, es. {"NomeFlag": "Valore"}
+- "Apply": scrive le flag nel ClientAppSettings.json di Roblox (salva un backup .bak la prima volta).
+- "Launch Roblox": applica le flag e apre Roblox.
+- "Reset flags" (clic due volte per confermare): toglie le flag e rimette il file originale di Roblox.
+- Dopo un aggiornamento di Roblox le flag spariscono: finche' Blossom e' in esecuzione le rimette da solo
+  (Settings > Roblox). Con "Keep running in the tray", chiudendo la finestra Blossom resta vicino all'orologio.
+- Roblox ignora le flag che non sono nella sua lista consentita.
+- "Preset FastFlag" (sotto FastFlag): preset pronti. "Apply" li applica subito, "Open in editor" li apre
+  nella casella FastFlag per modificarli.
+- "Optimizer": legge CPU, RAM e scheda video e consiglia il preset giusto; "Optimize for my PC" lo applica.
+- "Server Finder": incolla il link del gioco (o il Place ID), scegli l'ordine (ping, piu' giocatori, meno giocatori)
+  e premi "Find servers". "Join" apre Roblox in quel server (serve essere gia' loggati in Roblox).
+- "Speed Test": misura ping e jitter verso Roblox e la velocita' di download. Se il risultato non e' "Great",
+  compaiono dei consigli e i pulsanti per ottimizzare: "Flush DNS" (Windows chiede il permesso), "Network settings"
+  e "Find low-ping servers". Il client non puo' aumentare la velocita' del tuo provider.
+- "Music": scegli la piattaforma (Spotify, Apple Music, SoundCloud, YouTube Music, Deezer). Si apre la sua pagina
+  ufficiale nel browser: fai l'accesso li' (o salta se sei gia' dentro), premi play su una canzone e Blossom si collega
+  da solo. Compare il lettore con copertina, titolo, indietro / play-pausa / avanti. Solo Windows 10/11.
+  La password non passa mai da Blossom. Chiudendo la finestra la musica continua: resta un mini player sullo schermo e
+  l'icona Blossom vicino all'orologio (tasto destro sull'icona > Quit per chiudere davvero). "Disconnect" ferma tutto.
+- "Settings": tema di colori (cambia rose e interfaccia dal vivo), testo delle rose, velocita', bagliore, scintille,
+  intro, "Welcome screen" (spenta: si apre subito il client), "Start with Windows". "Reset to defaults" rimette tutto.
+- "Discord" (Settings): mostra su Discord "Playing Roblox / with Blossom Client" (spento di default). Serve l'app Discord
+  aperta sul PC e un Application ID gratuito: discord.com/developers > New Application > copia l'Application ID in
+  Settings > Discord. Nella scheda "Rich Presence > Art Assets" carica l'immagine della rosa con il nome "blossom".
+  "Show the song I'm listening to" aggiunge anche la canzone (spento di default).
+- "Updates" (Settings): "Check for updates" controlla se c'e' una versione nuova; "Download and install" la scarica
+  dentro l'app, ne controlla l'impronta (sha256) e avvia l'installer. In basso a sinistra compare "Update available".
+  Funziona quando nel file config.js e' indicato dove si pubblicano le versioni (GitHub Releases o latest.json).
+- In alto a destra: clicca il badge, scrivi il tuo username Roblox e premi Connect. Mostra il tuo avatar pubblico
+  e "Connected"; senza account o senza internet mostra "Disconnected". Non serve password.
+- Riquadro "Status" a sinistra: Roblox installato, gioco aperto, flag applicate.
+- F11 schermo intero.
+
+IMPOSTAZIONI: dentro il client, voce "Settings" (colori, testo delle rose, velocita', intro, schermata di benvenuto,
+avvio con Windows). Si salvano da sole. "Impostazioni.bat" (pannello Python) resta come alternativa.
+
+NOTE
+- L'intro usa Python con pygame e numpy (python.org, "Add Python to PATH"; poi: py -m pip install pygame numpy).
+  Se non ci sono, la stessa intro parte dentro l'app, senza Python.
+- Non spostare i file fuori dalla cartella: devono stare tutti insieme.

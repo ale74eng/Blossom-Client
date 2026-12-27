@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Blossom Client</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh}
+#fade,#menu{display:none;position:fixed;left:0;right:0;bottom:0}
+body.menu #fade{display:block;height:120px;background:linear-gradient(to bottom,rgba(0,0,0,0) 0%,#000 32%);pointer-events:none}
+body.menu #menu{display:flex;flex-direction:column;align-items:center;bottom:9px}
+#menu button{height:34px;background:none;border:0;padding:0 10px;cursor:pointer;color:var(--c);
+  font:bold 18px "Courier New","DejaVu Sans Mono",Consolas,monospace;animation:pl 2s ease-in-out infinite;outline:none}
+#menu button:hover{color:var(--h);animation:none}
+#menu button:hover::before{content:"> "}#menu button:hover::after{content:" <"}
+@keyframes pl{0%,100%{opacity:.82}50%{opacity:1}}
+
+:root{--lr:255,138,192;--ar:222,42,118}
+#app{display:none;position:fixed;inset:20px;grid-template-columns:232px 1fr;gap:16px;
+  font-family:"Segoe UI",system-ui,sans-serif;color:#f6dce9;user-select:none}
+body.client #app{display:grid}
+.panel{background:rgba(10,4,8,.52);border:1px solid rgba(var(--lr),.16);border-radius:14px;box-shadow:0 0 44px rgba(var(--ar),.10)}
+#side{display:flex;flex-direction:column;padding:22px 20px;min-width:0}
+.brand{font-size:19px;font-weight:700;letter-spacing:.4px;color:rgb(var(--lr))}
+.brand::after{content:"";display:block;height:1px;margin-top:14px;background:linear-gradient(90deg,rgb(var(--ar)),transparent)}
+.nav{flex:1}
+#status{margin:0 0 16px;padding:12px 12px 6px;border-radius:10px;background:#09040a;border:1px solid rgba(var(--lr),.16)}
+.stt{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:rgba(246,220,233,.4);margin-bottom:6px}
+.st{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin:7px 0;color:rgba(246,220,233,.8)}
+.st b{font-weight:600;font-size:12px;color:rgba(246,220,233,.6)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:#555}
+.dot.on{background:#9be6b4;box-shadow:0 0 8px rgba(155,230,180,.7)}.dot.off{background:#ff9a9a}
+.ver{font-size:11px;color:rgba(246,220,233,.35)}.ver.up{color:#ffe08a;cursor:pointer;font-weight:600}
+#main{display:flex;align-items:stretch;overflow:auto;min-width:0}
+.empty{font-size:13px;letter-spacing:.3px;color:rgba(246,220,233,.32)}
+[hidden]{display:none!important}
+#main{position:relative}
+#acct{position:absolute;top:14px;right:16px;z-index:5}
+#acctBtn{display:flex;align-items:center;gap:10px;padding:5px 14px 5px 5px;border-radius:999px;background:#09040a;border:1px solid rgba(var(--lr),.25);
+  cursor:pointer;color:#f6dce9;font-family:"Segoe UI",system-ui,sans-serif}
+#acctBtn:hover{border-color:rgba(var(--lr),.55)}
+#avatar{width:36px;height:36px;border-radius:50%;background:#2a1520 center/cover no-repeat;display:flex;align-items:center;justify-content:center;
+  font-size:15px;color:#7a5568;flex:none}
+.who{display:flex;flex-direction:column;line-height:1.2;text-align:left}
+.who b{font-size:13px;font-weight:600}
+.who span{font-size:11.5px;color:rgba(246,220,233,.62);display:flex;align-items:center}
+.who .dot{width:7px;height:7px;margin-right:6px}
+#pop{position:absolute;top:50px;right:0;width:260px;padding:14px;border-radius:12px;background:#09040a;border:1px solid rgba(var(--lr),.28);
+  box-shadow:0 12px 40px rgba(0,0,0,.6);font-family:"Segoe UI",system-ui,sans-serif}
+#pop input{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:8px;background:#000;border:1px solid rgba(var(--lr),.25);color:#f6dce9;
+  font:13px "Segoe UI",system-ui,sans-serif;outline:none;user-select:text}
+#pop input:focus{border-color:rgba(var(--lr),.55)}
+#pop .row{margin-top:10px;display:flex;gap:8px}#pop .btn{padding:8px 14px}
+#popMsg{font-size:11.5px;margin-top:9px;color:rgba(246,220,233,.5);line-height:1.4}
+#popMsg.err{color:#ff9a9a}
+#main .empty{margin:auto}
+.navbtn{display:block;width:100%;text-align:left;margin-top:18px;padding:10px 12px;border-radius:9px;border:1px solid transparent;
+  background:none;color:rgba(246,220,233,.72);font:600 13.5px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+.navbtn:hover{background:rgba(var(--lr),.07);color:#fff}
+.navbtn.on{background:rgba(var(--lr),.12);border-color:rgba(var(--lr),.28);color:rgb(var(--lr))}
+#flagsView{flex:1;display:flex;flex-direction:column;gap:14px;padding:28px;min-width:0;min-height:0}
+#flagsView h2{margin:0;font-size:17px;font-weight:700;letter-spacing:.3px;color:rgb(var(--lr))}
+#flagText{flex:1;min-height:0;resize:none;padding:14px;border-radius:10px;border:1px solid rgba(var(--lr),.20);background:#070308;
+  color:#f6dce9;font:13px/1.5 "Cascadia Mono",Consolas,"Courier New",monospace;outline:none;user-select:text}
+#flagText:focus{border-color:rgba(var(--lr),.55)}
+#flagText::placeholder{color:rgba(246,220,233,.28)}
+#presetView{flex:1;display:flex;flex-direction:column;gap:14px;padding:28px;min-width:0;min-height:0;overflow:auto}
+#presetView h2{margin:0;font-size:17px;font-weight:700;letter-spacing:.3px;color:rgb(var(--lr))}
+.card{padding:16px 18px;border-radius:12px;background:#09040a;border:1px solid rgba(var(--lr),.2)}
+.card h3{margin:0 0 4px;font-size:14.5px;color:#f6dce9}
+.card p{margin:0 0 10px;font-size:12.5px;color:rgba(246,220,233,.6);line-height:1.45}
+.card pre{margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#000;color:rgba(246,220,233,.8);font:12px/1.5 "Cascadia Mono",Consolas,monospace;overflow:auto;user-select:text}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(var(--lr),.22);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(var(--lr),.4);background-clip:content-box}
+.inp{padding:10px 12px;border-radius:9px;background:#000;border:1px solid rgba(var(--lr),.25);color:#f6dce9;font:13px "Segoe UI",system-ui,sans-serif;outline:none;user-select:text}
+.inp:focus{border-color:rgba(var(--lr),.55)}select.inp{cursor:pointer}
+#optView,#srvView{flex:1;display:flex;flex-direction:column;gap:14px;padding:28px;min-width:0;min-height:0;overflow:auto}
+#optView h2,#srvView h2{margin:0;font-size:17px;font-weight:700;letter-spacing:.3px;color:rgb(var(--lr))}
+.kv{display:grid;grid-template-columns:90px 1fr;gap:7px 14px;font-size:13px;margin:0}
+.kv dt{color:rgba(246,220,233,.5)}.kv dd{margin:0;color:#f6dce9}
+.rec{font-size:22px;font-weight:700;color:rgb(var(--lr));margin:2px 0 6px}
+#srvList{display:flex;flex-direction:column;gap:6px}
+.srow{display:grid;grid-template-columns:1.2fr 1fr 1fr 84px;align-items:center;padding:9px 14px;border-radius:10px;background:#09040a;border:1px solid rgba(var(--lr),.14);font-size:13px}
+.srow b{font-weight:600}.srow .m{color:rgba(246,220,233,.5);font-size:11px;display:block;margin-top:1px}
+.srow .btn{padding:7px 12px}
+.good{color:#9be6b4}.mid{color:#ffe08a}.bad{color:#ff9a9a}
+#netView{flex:1;display:flex;flex-direction:column;gap:14px;padding:28px;min-width:0;min-height:0;overflow:auto}
+#netView h2{margin:0;font-size:17px;font-weight:700;letter-spacing:.3px;color:rgb(var(--lr))}
+#nTips{margin:12px 0 14px;padding-left:18px;font-size:12.5px;color:rgba(246,220,233,.72);line-height:1.65}
+.kv dd.good{color:#9be6b4}.kv dd.mid{color:#ffe08a}.kv dd.bad{color:#ff9a9a}
+.rec.good{color:#9be6b4}.rec.ok{color:#ffe08a}.rec.bad{color:#ff9a9a}
+#musicView{flex:1;display:flex;flex-direction:column;gap:16px;padding:28px;min-width:0;min-height:0;overflow:auto}
+#musicView h2{margin:0;font-size:17px;font-weight:700;letter-spacing:.3px;color:rgb(var(--lr))}
+.player{position:relative;overflow:hidden;display:flex;gap:28px;align-items:center;padding:28px;border-radius:22px;background:#09040a;border:1px solid rgba(var(--lr),.2);--cover:none}
+.player::before{content:"";position:absolute;inset:-50px;background:var(--cover) center/cover;filter:blur(50px) brightness(.55) saturate(1.4);opacity:.9}
+.player>*{position:relative}
+.cover{width:220px;height:220px;flex:none;border-radius:16px;background:#2a1520 center/cover no-repeat;box-shadow:0 16px 44px rgba(0,0,0,.6);
+  display:flex;align-items:center;justify-content:center;font-size:60px;color:rgba(255,255,255,.22)}
+.minfo{flex:1;min-width:0}
+.src{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.ttl{font-size:24px;font-weight:700;margin:8px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.art{font-size:14px;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin:22px 0 7px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .9s linear}
+.times{display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,.6)}
+.ctl{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:16px}
+.cb{width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.cb:hover{background:rgba(255,255,255,.24)}.cb.big{width:62px;height:62px;background:#fff;color:#16080f}.cb.big:hover{background:#ffe9f3}
+html.widget,html.widget body{background:transparent}
+body.widget canvas,body.widget #app,body.widget #fade,body.widget #menu{display:none!important}
+#wid{display:none}
+body.widget #wid{display:flex;position:fixed;inset:6px;gap:14px;align-items:center;padding:12px 14px;border-radius:20px;background:rgba(20,9,15,.94);
+  border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 34px rgba(0,0,0,.55);font-family:"Segoe UI",system-ui,sans-serif;color:#f6dce9;-webkit-app-region:drag;user-select:none}
+#wid button{-webkit-app-region:no-drag}
+.wcover{width:84px;height:84px;flex:none;border-radius:13px;background:#2a1520 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:30px;color:rgba(255,255,255,.22);cursor:pointer;-webkit-app-region:no-drag}
+.wmain{flex:1;min-width:0}.wttl{font-size:14px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:18px}
+.wart{font-size:12px;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.wctl{display:flex;align-items:center;gap:12px;margin-top:8px}
+#wid .cb{width:34px;height:34px}#wid .cb.big{width:42px;height:42px}
+.wx{position:absolute;top:6px;right:9px;width:22px;height:22px;border:0;border-radius:50%;background:none;color:rgba(255,255,255,.5);font-size:17px;line-height:20px;cursor:pointer;padding:0}
+.wx:hover{background:rgba(255,255,255,.14);color:#fff}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:14px}
+.pbtn{display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:14px;border:1px solid rgba(var(--lr),.2);background:#000;color:#f6dce9;font:600 14px "Segoe UI",system-ui,sans-serif;cursor:pointer;text-align:left}
+.pbtn i{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 10px var(--c)}
+.pbtn:hover{border-color:var(--c);background:#0d0509}
+#setView{flex:1;display:flex;flex-direction:column;gap:16px;padding:28px;min-width:0;min-height:0;overflow:auto}
+#setView h2{margin:0;font-size:17px;font-weight:700;letter-spacing:.3px;color:rgb(var(--lr))}
+.set{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:13px 0;border-top:1px solid rgba(var(--lr),.1);font-size:13.5px}
+.card h3+.set{border-top:0;margin-top:2px}
+.sl{color:#f6dce9;font-weight:600}.sl small{display:block;font-weight:400;font-size:11.5px;color:rgba(246,220,233,.5);margin-top:2px}
+.chips{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.chip{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+.chip:hover{transform:scale(1.08)}.chip.on{border-color:#fff;box-shadow:0 0 12px rgba(var(--lr),.7)}
+.sr{display:flex;align-items:center;gap:12px;font-size:12px;color:rgba(246,220,233,.6)}.sr span{width:34px;text-align:right}
+input[type=range]{width:170px;accent-color:rgb(var(--ar))}
+.sw{position:relative;display:inline-block;width:44px;height:25px;flex:none}.sw input{opacity:0;width:0;height:0}
+.sw i{position:absolute;inset:0;border-radius:25px;background:rgba(255,255,255,.14);cursor:pointer;transition:background .15s}
+.sw i::before{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked+i{background:rgb(var(--ar))}.sw input:checked+i::before{transform:translateX(19px)}
+.prog{height:6px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:12px}.prog i{display:block;height:100%;width:0;background:rgb(var(--ar));transition:width .2s}
+#upNotes{white-space:pre-wrap;font:12px/1.5 "Cascadia Mono",Consolas,monospace;color:rgba(246,220,233,.72);background:#000;border-radius:8px;padding:10px 12px;margin:8px 0 0;max-height:140px;overflow:auto;user-select:text}
+.note{font-size:11.5px;color:rgba(246,220,233,.4);line-height:1.5}
+.row{display:flex;align-items:center;gap:10px}
+.btn{padding:10px 20px;border-radius:10px;border:1px solid rgba(var(--lr),.30);background:rgba(var(--lr),.06);color:rgb(var(--lr));
+  font:600 13px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+.btn:hover{background:rgba(var(--lr),.15)}
+.btn.pri{background:rgb(var(--ar));border-color:transparent;color:#fff}.btn.pri:hover{filter:brightness(1.12)}
+.btn:disabled{opacity:.5;cursor:default}
+#flagStatus{font-size:12px;color:rgba(246,220,233,.55);margin-left:6px}
+#flagStatus.ok{color:#9be6b4}#flagStatus.err{color:#ff9a9a}
+
+/* ============================ POLISH: movimento e finiture ============================ */
+:root{--ease:cubic-bezier(.22,.9,.28,1);--spring:cubic-bezier(.3,1.5,.5,1)}
+html{scroll-behavior:smooth}
+:focus{outline:none}:focus-visible{outline:2px solid rgba(var(--lr),.75);outline-offset:2px;border-radius:8px}
+canvas{animation:fadeIn 1.4s ease both}
+body.client #app{animation:appRise .85s var(--ease) both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes appRise{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes viewIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes ripple{from{transform:scale(0);opacity:.45}to{transform:scale(1);opacity:0}}
+@keyframes btnPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.3)}}
+@keyframes dotPulse{0%,100%{box-shadow:0 0 6px rgba(155,230,180,.45)}50%{box-shadow:0 0 15px rgba(155,230,180,.95)}}
+@keyframes coverPop{from{opacity:.15;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateY(20px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(10px) scale(.96)}}
+@keyframes shimmer{from{background-position:-200% 0}to{background-position:200% 0}}
+
+/* le pagine entrano con una dissolvenza e i loro blocchi a cascata */
+#main>section:not([hidden]){animation:viewIn .5s var(--ease) both}
+#main>section:not([hidden])>*{animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0)*60ms + 70ms)}
+#main>section>:nth-child(1){--i:0}#main>section>:nth-child(2){--i:1}#main>section>:nth-child(3){--i:2}#main>section>:nth-child(4){--i:3}#main>section>:nth-child(5){--i:4}
+#main>section>:nth-child(6){--i:5}#main>section>:nth-child(7){--i:6}#main>section>:nth-child(8){--i:7}#main>section>:nth-child(9){--i:8}#main>section>:nth-child(10){--i:9}
+.srow{animation:rise .5s var(--ease) both}
+
+/* pannelli e schede */
+.panel{transition:border-color .4s,box-shadow .5s}
+.card{transition:border-color .35s,box-shadow .4s}
+.card:hover{border-color:rgba(var(--lr),.34);box-shadow:0 16px 44px rgba(0,0,0,.4),0 0 34px rgba(var(--ar),.09)}
+.brand{background:linear-gradient(90deg,rgb(var(--lr)),rgb(var(--ar)),rgb(var(--lr)));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 7s linear infinite}
+
+/* menu laterale: icone e indicatore che scivola */
+.nav{position:relative}
+#navInd{position:absolute;left:0;right:0;top:0;height:40px;border-radius:11px;pointer-events:none;opacity:0;
+  background:linear-gradient(135deg,rgba(var(--ar),.34),rgba(var(--lr),.1));border:1px solid rgba(var(--lr),.3);box-shadow:0 8px 26px rgba(var(--ar),.28);
+  transition:transform .5s var(--spring),height .3s var(--ease),opacity .35s}
+.navbtn{position:relative;z-index:1;display:flex;align-items:center;gap:12px;transition:color .3s,transform .3s var(--ease)}
+.navbtn.on{background:none;border-color:transparent;color:rgb(var(--lr))}
+.navbtn:hover{background:none;transform:translateX(4px);color:#fff}
+.navbtn.on:hover{color:rgb(var(--lr))}
+.navbtn svg{width:18px;height:18px;flex:none;opacity:.75;transition:transform .4s var(--spring),opacity .3s}
+.navbtn:hover svg,.navbtn.on svg{opacity:1;transform:scale(1.14)}
+.ver{transition:color .3s}
+#side{background:rgba(10,4,8,.82)}
+.ver{position:relative;z-index:2;text-shadow:0 0 8px #000,0 0 3px #000}
+
+/* pulsanti: luce, pressione, onda */
+.btn,.cb,.pbtn,.hcard{position:relative;overflow:hidden}
+.btn{transition:transform .25s var(--ease),background .3s,border-color .3s,box-shadow .35s,filter .3s,opacity .3s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(var(--ar),.22)}
+.btn:active{transform:translateY(0) scale(.96);transition-duration:.08s}
+.btn:disabled{opacity:.55;cursor:progress;transform:none;box-shadow:none}
+.btn.pri{background:linear-gradient(135deg,rgb(var(--ar)) 0%,rgb(var(--ar)) 50%,color-mix(in srgb,rgb(var(--ar)) 62%,white) 100%);box-shadow:0 6px 22px rgba(var(--ar),.3)}
+.btn.pri::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.38) 50%,transparent 70%);transform:translateX(-130%);transition:transform .8s var(--ease);pointer-events:none}
+.btn.pri:hover::before{transform:translateX(130%)}
+.btn.pri:disabled{animation:btnPulse 1.3s ease-in-out infinite}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.4);pointer-events:none;animation:ripple .65s ease-out both}
+.cb{transition:transform .3s var(--spring),background .25s}.cb:hover{transform:scale(1.1)}.cb:active{transform:scale(.92);transition-duration:.08s}
+.pbtn{transition:transform .35s var(--spring),border-color .3s,background .3s,box-shadow .35s}
+.pbtn:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.4),0 0 24px var(--c)}
+.pbtn:active{transform:scale(.97)}
+.chip{transition:transform .4s var(--spring),box-shadow .35s,border-color .3s}
+.chip:hover{transform:scale(1.16)}.chip:active{transform:scale(.94)}
+
+/* campi e interruttori */
+.inp,#flagText,#pop input{transition:border-color .3s,box-shadow .3s,background .3s}
+.inp:focus,#flagText:focus,#pop input:focus{box-shadow:0 0 0 4px rgba(var(--ar),.2)}
+.sw i{transition:background .35s var(--ease),box-shadow .35s}
+.sw i::before{transition:transform .45s var(--spring),width .2s var(--ease)}
+.sw:active i::before{width:24px}
+.sw input:checked+i{box-shadow:0 0 16px rgba(var(--ar),.5)}
+.sw:active input:checked+i::before{transform:translateX(14px)}
+input[type=range]{transition:filter .3s}input[type=range]:hover{filter:brightness(1.2)}
+
+/* stato, avanzamento, copertine */
+.dot{transition:background .4s,box-shadow .4s}.dot.on{animation:dotPulse 2.8s ease-in-out infinite}
+.prog i,.bar i{transition:width .45s var(--ease)}
+.cover.pop,.wcover.pop{animation:coverPop .6s var(--spring) both}
+.player{transition:box-shadow .5s}.player:hover{box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#acctBtn{transition:border-color .3s,transform .3s var(--spring),box-shadow .3s}#acctBtn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(var(--ar),.2)}
+#pop{animation:rise .35s var(--ease) both}
+.set{transition:background .3s;border-radius:10px}.set:hover{background:rgba(var(--lr),.035)}
+#menu button{transition:transform .35s var(--spring),color .25s}#menu button:hover{transform:scale(1.06)}
+
+/* schermata Home */
+#homeView{flex:1;display:flex;flex-direction:column;gap:26px;padding:36px 30px;min-width:0;overflow:auto}
+.hello{font-size:32px;font-weight:700;letter-spacing:-.5px;background:linear-gradient(90deg,#fff,rgb(var(--lr)));-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:150px}
+.hsub{margin-top:8px;font-size:14px;color:rgba(246,220,233,.55)}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.hcard{display:flex;flex-direction:column;gap:6px;text-align:left;padding:20px;border-radius:18px;border:1px solid rgba(var(--lr),.16);background:#09040a;color:#f6dce9;font-family:inherit;cursor:pointer;
+  animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0)*65ms + 200ms);transition:transform .45s var(--spring),border-color .3s,box-shadow .4s}
+.hcard:hover{transform:translateY(-5px);border-color:rgba(var(--lr),.5);box-shadow:0 20px 50px rgba(0,0,0,.5),0 0 40px rgba(var(--ar),.2)}
+.hcard:active{transform:translateY(-1px) scale(.985);transition-duration:.1s}
+.hic{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;color:rgb(var(--lr));
+  background:linear-gradient(135deg,rgba(var(--ar),.38),rgba(var(--lr),.1));transition:transform .5s var(--spring)}
+.hcard:hover .hic{transform:rotate(-9deg) scale(1.12)}.hic svg{width:21px;height:21px}
+.hcard b{font-size:15px}.hcard small{font-size:12px;color:rgba(246,220,233,.55);line-height:1.45}
+
+/* notifiche */
+#toasts{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:60;pointer-events:none}
+.toast{padding:11px 20px;border-radius:13px;background:rgba(14,6,11,.97);border:1px solid rgba(var(--lr),.32);color:#f6dce9;font:600 13px "Segoe UI",system-ui,sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.6);animation:toastIn .5s var(--spring) both}
+.toast.ok{border-color:rgba(155,230,180,.55)}.toast.err{border-color:rgba(255,154,154,.55)}.toast.out{animation:toastOut .3s ease-in both}
+
+
+/* ---- look V17 ---- */
+#app{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;inset:16px;gap:12px}
+.panel{background:rgba(12,5,10,.72);border-color:rgba(var(--lr),.11);border-radius:20px;box-shadow:none}
+#side{background:rgba(12,5,10,.9)}
+.brand{animation:none;background:none;color:#fff;font-size:21px;letter-spacing:-.4px}
+.dot.on{animation:none}
+#navInd{background:rgba(var(--ar),.2);border:0;box-shadow:inset 3px 0 0 rgb(var(--lr));border-radius:10px;transition-duration:.28s}
+.navbtn:hover{transform:none;background:rgba(var(--lr),.06)}
+#status{background:none;border:0;border-top:1px solid rgba(var(--lr),.14);border-radius:0;padding:14px 2px 0}
+.stt{text-transform:none;letter-spacing:0;font-size:12px}
+.hello{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;font-size:36px;letter-spacing:-1px}
+.hgrid{grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:999px){.hgrid{grid-template-columns:repeat(2,1fr)}}
+.hcard{background:rgba(255,255,255,.035);border-color:transparent;border-radius:16px;padding:18px}
+.hcard:first-child{grid-column:span 2;background:linear-gradient(120deg,rgba(var(--ar),.5),rgba(var(--ar),.12))}
+.hcard:first-child b{font-size:20px}
+.hcard,.btn,.pbtn{transition:transform .18s ease-out,background-color .18s,border-color .18s}
+.hcard:hover{transform:translateY(-2px);box-shadow:none;border-color:rgba(var(--lr),.4)}
+.card:hover,.btn:hover{box-shadow:none}
+.btn{border-radius:10px}
+#main,#homeView{scroll-behavior:smooth}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:rgba(var(--lr),.22);border-radius:8px}
+:focus-visible{outline:2px solid rgb(var(--lr));outline-offset:2px}
+#main>section:not([hidden]){animation-duration:.24s}
+#main>section:not([hidden])>*{animation-duration:.28s;animation-delay:calc(var(--i,0)*25ms)}
+.hcard{animation-duration:.3s;animation-delay:calc(var(--i,0)*25ms)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="app">
+  <aside class="panel" id="side"><div class="brand">Blossom Client</div><div class="nav" id="nav"><button class="navbtn" id="navHome">Home</button><button class="navbtn" id="navFlags" style="margin-top:6px">FastFlag</button><button class="navbtn" id="navPresets" style="margin-top:6px">Preset FastFlag</button><button class="navbtn" id="navOpt" style="margin-top:6px">Optimizer</button><button class="navbtn" id="navSrv" style="margin-top:6px">Server Finder</button><button class="navbtn" id="navNet" style="margin-top:6px">Speed Test</button><button class="navbtn" id="navMusic" style="margin-top:6px">Music</button><button class="navbtn" id="navSet" style="margin-top:6px">Settings</button></div><div id="status"><div class="stt">Status</div>
+      <div class="st"><span><i class="dot" id="dRb"></i>Roblox</span><b id="vRb">-</b></div>
+      <div class="st"><span><i class="dot" id="dRun"></i>Game</span><b id="vRun">-</b></div>
+      <div class="st"><span><i class="dot" id="dFl"></i>Flags</span><b id="vFl">-</b></div></div>
+      <div class="ver" id="ver">v1.0.0</div></aside>
+  <main class="panel" id="main">
+    <div id="acct">
+      <div id="acctBtn"><div id="avatar">?</div><div class="who"><b id="acctName">No account</b><span><i class="dot off" id="acctDot"></i><em id="acctState" style="font-style:normal">Disconnected</em></span></div></div>
+      <div id="pop" hidden>
+        <input id="acctInput" placeholder="Roblox username" spellcheck="false" maxlength="20">
+        <div class="row"><button class="btn pri" id="pLink">Connect</button><button class="btn" id="pOut" hidden>Disconnect</button></div>
+        <div id="popMsg">Shows your public Roblox avatar. No password needed.</div>
+      </div>
+    </div>
+    <div class="empty" id="empty" hidden></div>
+    <section id="homeView">
+      <div><div class="hello" id="hello">Welcome back</div><div class="hsub">Everything for Roblox, in one place.</div></div>
+      <div class="hgrid">
+        <button class="hcard" data-go="navFlags"><span class="hic"></span><b>FastFlag</b><small>Edit Roblox flags and launch the game.</small></button>
+        <button class="hcard" data-go="navPresets"><span class="hic"></span><b>Preset FastFlag</b><small>Ready-made flag sets, one click to apply.</small></button>
+        <button class="hcard" data-go="navOpt"><span class="hic"></span><b>Optimizer</b><small>The best preset for your PC, picked for you.</small></button>
+        <button class="hcard" data-go="navSrv"><span class="hic"></span><b>Server Finder</b><small>Find and join servers with the lowest ping.</small></button>
+        <button class="hcard" data-go="navNet"><span class="hic"></span><b>Speed Test</b><small>Check your ping, jitter and download speed.</small></button>
+        <button class="hcard" data-go="navMusic"><span class="hic"></span><b>Music</b><small>Control your music with a mini player.</small></button>
+        <button class="hcard" data-go="navSet"><span class="hic"></span><b>Settings</b><small>Colors, startup, Discord and updates.</small></button>
+      </div>
+    </section>
+    <section id="setView" hidden>
+      <h2>Settings</h2>
+      <div class="card"><h3>Appearance</h3>
+        <div class="set"><div class="sl">Color theme<small>Changes the roses and the whole look.</small></div><div class="chips" id="sPal"></div></div>
+        <div class="set"><div class="sl">Rose text<small>The words written inside the roses.</small></div><input class="inp" id="sMsg" maxlength="40" spellcheck="false" style="width:210px"></div>
+        <div class="set"><div class="sl">Rotation speed<small>How fast the roses turn.</small></div><div class="sr"><input type="range" id="sSpin" min="0" max="2" step="0.1"><span id="sSpinV"></span></div></div>
+        <div class="set"><div class="sl">Glow</div><label class="sw"><input type="checkbox" id="sGlow"><i></i></label></div>
+        <div class="set"><div class="sl">Sparkles</div><label class="sw"><input type="checkbox" id="sSpk"><i></i></label></div>
+      </div>
+      <div class="card"><h3>Startup</h3>
+        <div class="set"><div class="sl">Intro animation<small>Play the rose animation when Blossom Client starts.</small></div><label class="sw"><input type="checkbox" id="sIntro"><i></i></label></div>
+        <div class="set"><div class="sl">Welcome screen<small>Show the Open Blossom Client / Exit screen. Off opens the client directly.</small></div><label class="sw"><input type="checkbox" id="sWel"><i></i></label></div>
+        <div class="set"><div class="sl">Start with Windows<small>Open Blossom Client automatically when you sign in to Windows.</small></div><label class="sw"><input type="checkbox" id="sWin"><i></i></label></div>
+      </div>
+      <div class="card"><h3>Roblox</h3>
+        <div class="set"><div class="sl">Re-apply flags after Roblox updates<small>Roblox forgets your flags on every update. Blossom puts them back automatically while it is running.</small></div><label class="sw"><input type="checkbox" id="sAuto"><i></i></label></div>
+        <div class="set"><div class="sl">Keep running in the tray<small>Closing the window keeps Blossom running next to the clock, so flags are re-applied even when you only play Roblox.</small></div><label class="sw"><input type="checkbox" id="sBg"><i></i></label></div>
+      </div>
+      <div class="card"><h3>Updates</h3>
+        <div class="set"><div class="sl">Blossom Client <span id="upCur">1.0.0</span><small id="upMsg">Check if a newer version is available.</small></div><button class="btn" id="upCheck">Check for updates</button></div>
+        <div class="set" id="upSrcRow" hidden><div class="sl">Update source<small>Where new versions are published: a GitHub repository like owner/name, or a link to latest.json.</small></div><input class="inp" id="upSrc" placeholder="owner/name or https://..." spellcheck="false" maxlength="300" style="width:250px"></div>
+        <div id="upAvail" hidden style="padding:4px 0 8px;border-top:1px solid rgba(var(--lr),.1)">
+          <div class="sl" id="upTitle" style="margin-top:14px"></div><pre id="upNotes"></pre>
+          <div class="prog" id="upProg" hidden><i id="upBar"></i></div>
+          <div class="row" style="margin-top:12px"><button class="btn pri" id="upGo">Download and install</button><span id="upSt" style="font-size:12px;margin-left:6px"></span></div></div>
+        <div class="set"><div class="sl">Check automatically<small>Looks for a new version when Blossom starts.</small></div><label class="sw"><input type="checkbox" id="sUpd"><i></i></label></div>
+      </div>
+      <div class="card"><h3>Discord</h3>
+        <div class="set"><div class="sl">Show my activity on Discord<small>Friends see "Playing Roblox" with Blossom Client. Off by default; needs the Discord app open on this PC.</small></div><label class="sw"><input type="checkbox" id="sDisc"><i></i></label></div>
+        <div class="set"><div class="sl">Show the song I'm listening to<small>Adds the song title to your Discord status.</small></div><label class="sw"><input type="checkbox" id="sDiscM"><i></i></label></div>
+        <div class="set"><div class="sl">Discord application ID<small>Create a free app at discord.com/developers and paste its Application ID. Upload the rose image as an art asset named "blossom".</small></div><input class="inp" id="sDiscId" placeholder="e.g. 123456789012345678" maxlength="25" spellcheck="false" style="width:230px"></div>
+        <div class="set"><div class="sl" id="sDiscSt" style="font-weight:400;font-size:12.5px;color:rgba(246,220,233,.6)">Discord is off.</div></div>
+      </div>
+      <div class="row"><button class="btn" id="sReset">Reset to defaults</button><span id="sSt" style="font-size:12px;margin-left:6px"></span></div>
+    </section>
+    <section id="musicView" hidden>
+      <h2>Music</h2>
+      <div class="card" id="mPick"><h3>Choose your music platform</h3>
+        <p>Pick where you listen. Its official page opens in your browser: log in there (skip this if you are already logged in), press play on any song, and Blossom connects by itself. Your password is never shared with Blossom.</p>
+        <div class="pgrid" id="mGrid"></div>
+        <div id="mSt" style="font-size:12px;margin-top:12px;color:#ff9a9a"></div></div>
+      <div class="card" id="mWait" hidden><h3 id="mWaitTitle">Waiting for music</h3>
+        <p>1. Log in on the page that just opened (if you are not already logged in).<br>2. Press play on any song.<br>It will appear here by itself.</p>
+        <div class="row"><button class="btn pri" id="mReopen">Open the page again</button><button class="btn" id="mOther">Choose another platform</button></div></div>
+      <div class="player" id="mPlayer" hidden>
+        <div class="cover" id="mCover">&#9834;</div>
+        <div class="minfo"><div class="src" id="mSrc">Not playing</div><div class="ttl" id="mTitle">Nothing is playing</div><div class="art" id="mArtist">Start music in your app</div>
+          <div class="bar"><i id="mFill"></i></div><div class="times"><span id="mPos">0:00</span><span id="mDur">0:00</span></div>
+          <div class="ctl"><button class="cb" id="mPrev" aria-label="Previous"></button><button class="cb big" id="mPlay" aria-label="Play or pause"></button><button class="cb" id="mNext" aria-label="Next"></button></div></div>
+      </div>
+      <div class="row" id="mTools" hidden><button class="btn" id="mMini">Mini player</button><button class="btn" id="mChange">Change platform</button><button class="btn" id="mOff">Disconnect</button></div>
+      <div class="note">Close the window and the music keeps going: a mini player stays on your screen and the Blossom icon stays next to the clock. Right-click that icon to quit.</div>
+    </section>
+    <section id="netView" hidden>
+      <h2>Speed Test</h2>
+      <div class="card"><div class="row"><button class="btn pri" id="nGo">Start test</button><span id="nSt" style="font-size:12px;margin-left:6px"></span></div></div>
+      <div class="card" id="nRes" hidden>
+        <div class="rec" id="nVerdict">-</div>
+        <dl class="kv"><dt>Ping</dt><dd id="nPing">-</dd><dt>Jitter</dt><dd id="nJit">-</dd><dt>Download</dt><dd id="nDown">-</dd><dt>Connection</dt><dd id="nConn">-</dd></dl>
+        <ul id="nTips"></ul>
+        <div id="nOpt"><h3>Optimize</h3>
+          <div class="row"><button class="btn" id="nFlush">Flush DNS</button><button class="btn" id="nSet">Network settings</button><button class="btn" id="nSrv">Find low-ping servers</button></div>
+          <div id="nAct" style="font-size:12px;margin-top:10px"></div></div>
+      </div>
+      <div class="note">Ping is measured to Roblox. Download is measured against a public test server, so it shows the capacity of your connection, not Roblox's speed. A game does not need a fast download: low ping and low jitter matter most.</div>
+    </section>
+    <section id="optView" hidden>
+      <h2>Optimizer</h2>
+      <div class="card"><h3>Lower input lag</h3><p>In Windows: turn off “Enhance pointer precision” and background capture, turn on Game Mode.</p><div class="row" style="flex-wrap:wrap"><button class="btn" data-lag="mouse">Mouse settings</button><button class="btn" data-lag="gamemode">Game Mode</button><button class="btn" data-lag="capture">Game capture</button><button class="btn" data-lag="graphics">Graphics settings</button><button class="btn" data-lag="perf">High performance</button><button class="btn" data-lag="balanced">Balanced power</button><button class="btn" data-lag="priority">Roblox high priority</button><button class="btn pri" data-vanilla>Launch without flags</button></div></div>
+      <div class="card"><h3>Your PC</h3>
+        <dl class="kv"><dt>CPU</dt><dd id="oCpu">Reading...</dd><dt>Cores</dt><dd id="oCores">-</dd><dt>RAM</dt><dd id="oRam">-</dd><dt>Graphics</dt><dd id="oGpu">-</dd></dl></div>
+      <div class="card"><h3>Recommended preset</h3>
+        <div class="rec" id="oRec">-</div><p id="oWhy"></p>
+        <div class="row"><button class="btn pri" id="oGo" disabled>Optimize for my PC</button><span id="oSt" style="font-size:12px;margin-left:6px"></span></div></div>
+      <div class="note">Flags are read when Roblox starts, so restart Roblox if it is open.</div>
+    </section>
+    <section id="srvView" hidden>
+      <h2>Server Finder</h2>
+      <div class="row"><input class="inp" id="sQ" placeholder="Game link or Place ID" spellcheck="false" style="flex:1">
+        <select class="inp" id="sSort"><option value="ping">Lowest ping</option><option value="most">Most players</option><option value="fewest">Fewest players</option></select>
+        <button class="btn pri" id="sGo">Find servers</button></div>
+      <div id="sInfo" class="note"></div>
+      <div id="srvList"></div>
+      <div class="note">Ping and FPS are reported by Roblox for each server. Join opens Roblox, so you need to be logged in.</div>
+    </section>
+    <section id="presetView" hidden>
+      <h2>Preset FastFlag</h2>
+      <div id="presetList"></div>
+      <div class="note">Only flags from Roblox's allowed list are used. If Roblox changes that list, a preset may stop having an effect.</div>
+    </section>
+    <section id="flagsView" hidden>
+      <h2>Insert the FastFlag here</h2>
+      <textarea id="flagText" spellcheck="false" placeholder='{ "FlagName": "Value" }'></textarea>
+      <div class="row"><button class="btn" id="bApply">Apply</button><button class="btn pri" id="bLaunch">Launch Roblox</button><button class="btn" data-vanilla>Launch without flags</button><button class="btn" id="bReset">Reset flags</button><span id="flagStatus"></span></div>
+      <div class="note">Flags are re-applied automatically after Roblox updates while Blossom is running (see Settings).</div>
+    </section>
+  </main>
+</div>
+<div id="wid"><button class="wx" id="wClose" aria-label="Hide">&times;</button><div class="wcover" id="wCover">&#9834;</div>
+  <div class="wmain"><div class="wttl" id="wTitle">Nothing is playing</div><div class="wart" id="wArtist"></div>
+    <div class="wctl"><button class="cb" id="wPrev" aria-label="Previous"></button><button class="cb big" id="wPlay" aria-label="Play or pause"></button><button class="cb" id="wNext" aria-label="Next"></button></div></div></div>
+<div id="fade"></div>
+<div id="menu"><button id="bOpen">Open Blossom Client</button><button id="bExit">Exit</button></div>
+<script>
+(() => {
+const DEFAULTS = {palette:"Rosa", message:"let it bloom", spin:0.6, size:0.37, tilt:34, speed:1.0,
+                  window:"900x900", glow:true, sparkles:true, petals:true, loop:true};
+let cfg = Object.assign({}, DEFAULTS);
+try { const h = location.hash.slice(1); if (h) Object.assign(cfg, JSON.parse(decodeURIComponent(h))); } catch (e) {}
+
+const PALETTES = {
+  "Rosa":   [[88,6,50],[222,42,118],[255,138,192],[255,228,242],[255,190,218]],
+  "Rosso":  [[70,0,12],[200,20,42],[255,110,122],[255,226,226],[255,170,172]],
+  "Viola":  [[50,10,92],[140,60,220],[205,150,255],[240,226,255],[215,185,255]],
+  "Azzurro":[[5,40,92],[40,140,230],[130,205,255],[226,246,255],[170,220,255]],
+  "Verde":  [[5,70,42],[40,190,120],[130,240,180],[226,255,238],[170,245,205]],
+  "Oro":    [[92,50,0],[225,150,20],[255,205,90],[255,240,202],[255,216,140]],
+  "Bianco": [[60,60,76],[180,180,200],[230,230,246],[255,255,255],[226,226,242]],
+};
+let [DEEP, MID, LIGHT, HI, SOFT] = PALETTES[cfg.palette] || PALETTES.Rosa;
+let MESSAGE = ((cfg.message || "").trim() || "let it bloom") + " ";
+const SIZE = +cfg.size, TILT = (+cfg.tilt) * Math.PI / 180, SPEED = +cfg.speed;
+let SPIN = +cfg.spin;
+const MODE = cfg.mode || "client";               // intro | menu | client
+let SHOW_SPARKLES = !!cfg.sparkles;
+const SHOW_PETALS = !!cfg.petals, LOOP = !!cfg.loop;
+let glowOn = !!cfg.glow;
+
+const T_DOT = 0.8, T_GROW = 3.8, T_HOLD = 5.0, T_BREAK = 3.0, T_END = 0.9;
+const CYCLE = T_DOT + T_GROW + T_HOLD + T_BREAK + T_END;
+const BOTTOM_CUT = -0.36, RAMP = " .:-=+xoO%$#@", FONT = 12;
+
+// ---------------------------------------------------------------- utilita'
+const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+const ease = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+const mod = (a, m) => ((a % m) + m) % m;
+const q = v => Math.min(255, Math.max(0, Math.round(v / 16) * 16));
+const colCache = new Map();
+function css(r, g, b) {
+  const k = (r << 16) | (g << 8) | b;
+  let s = colCache.get(k);
+  if (!s) { s = `rgb(${r},${g},${b})`; colCache.set(k, s); }
+  return s;
+}
+function mulberry(a) {
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function gradient(t, u, spec) {
+  const k = clamp(0.68 * t + 0.32 * u);
+  const a = clamp(k / 0.5), b = clamp((k - 0.5) / 0.5);
+  const h = clamp(Math.pow(clamp((t - 0.82) / 0.18), 2) * 0.45 + spec * 0.8);
+  const out = [0, 0, 0];
+  for (let i = 0; i < 3; i++) {
+    const col = k < 0.5 ? DEEP[i] + (MID[i] - DEEP[i]) * a : MID[i] + (LIGHT[i] - MID[i]) * b;
+    out[i] = col + (HI[i] - col) * h;
+  }
+  return out;
+}
+
+// ------------------------------------------------------------ geometria rosa
+const NT = 820, NU = 48, M = NT * NU;
+const P = new Float32Array(M * 3), NR = new Float32Array(M * 3);
+const TH = new Float32Array(M), UU = new Float32Array(M), PT = new Float32Array(M);
+(function buildRose() {
+  const raw = new Float64Array(M * 3);
+  for (let i = 0; i < NT; i++) {
+    const th = -2 * Math.PI + Math.pow(i / (NT - 1), 1.35) * 17 * Math.PI;
+    const phi = Math.PI / 2 * Math.exp(-th / (8 * Math.PI));
+    const a = 1.25 * Math.pow(1 - mod(3.6 * th, 2 * Math.PI) / Math.PI, 2) - 0.25;
+    const x = 1 - 0.5 * a * a, sp = Math.sin(phi), cp = Math.cos(phi);
+    for (let j = 0; j < NU; j++) {
+      const u = j / (NU - 1), k = i * NU + j;
+      const y = 1.95653 * u * u * Math.pow(1.27689 * u - 1, 2) * sp;
+      const r = x * (u * sp + y * cp);
+      raw[3 * k] = r * Math.sin(th); raw[3 * k + 1] = r * Math.cos(th); raw[3 * k + 2] = x * (u * cp - y * sp);
+      TH[k] = th; UU[k] = u; PT[k] = x;
+    }
+  }
+  const g = (i, j, c, ax) => {                       // gradiente numerico come numpy
+    const n = ax === 0 ? NT : NU, p = ax === 0 ? i : j;
+    const at = d => raw[3 * (ax === 0 ? (i + d) * NU + j : i * NU + (j + d)) + c];
+    if (p === 0) return at(1) - at(0);
+    if (p === n - 1) return at(0) - at(-1);
+    return (at(1) - at(-1)) / 2;
+  };
+  for (let i = 0; i < NT; i++) for (let j = 0; j < NU; j++) {
+    const k = i * NU + j;
+    const t0 = g(i, j, 0, 0), t1 = g(i, j, 1, 0), t2 = g(i, j, 2, 0);
+    const u0 = g(i, j, 0, 1), u1 = g(i, j, 1, 1), u2 = g(i, j, 2, 1);
+    let n0 = t1 * u2 - t2 * u1, n1 = t2 * u0 - t0 * u2, n2 = t0 * u1 - t1 * u0;
+    const l = Math.hypot(n0, n1, n2) + 1e-9;
+    NR[3 * k] = n0 / l; NR[3 * k + 1] = n1 / l; NR[3 * k + 2] = n2 / l;
+  }
+  let mz = 0; for (let k = 0; k < M; k++) mz += raw[3 * k + 2]; mz /= M;
+  let mx = 0;
+  for (let k = 0; k < M; k++) { raw[3 * k + 2] -= mz; for (let c = 0; c < 3; c++) mx = Math.max(mx, Math.abs(raw[3 * k + c])); }
+  for (let k = 0; k < 3 * M; k++) P[k] = raw[k] / mx;
+})();
+
+const Lr = [-0.40, -0.55, 0.75]; const Ll = Math.hypot(...Lr);
+const L = Lr.map(v => v / Ll);
+const Hr = [L[0], L[1] - 1, L[2]]; const Hl = Math.hypot(...Hr);
+const Hv = Hr.map(v => v / Hl);
+
+// ------------------------------------------------------------------- scena
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+let W, H, dpr, cw, ch, COLS, ROWS, haze, small, tiny, rng;
+let gb, gu, gs, gd, gdf, win, filled, tmp, sf, sg;
+let dirty = true;
+let sp = null, petals = [], particles = null, lastCells = null;
+
+function layout() {
+  dpr = Math.min(window.devicePixelRatio || 1, 1.25); dirty = true;
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.font = `bold ${FONT}px "Courier New","DejaVu Sans Mono",Consolas,monospace`;
+  ctx.textBaseline = "top";
+  cw = Math.max(1, Math.round(ctx.measureText("M").width)); ch = Math.round(FONT * 1.1);
+  COLS = Math.floor(W / cw); ROWS = Math.floor(H / ch);
+  const n = COLS * ROWS;
+  gb = new Float32Array(n); gu = new Float32Array(n); gs = new Float32Array(n);
+  gd = new Float32Array(n); gdf = new Float32Array(n); win = new Int32Array(n);
+  filled = new Uint8Array(n); tmp = new Float32Array(n); sf = new Float32Array(n); sg = new Float32Array(n);
+  rng = mulberry(11);
+  particles = null;
+  // velo di luce
+  haze = document.createElement("canvas"); haze.width = W; haze.height = H;
+  const h = haze.getContext("2d");
+  h.translate(W / 2, H * 0.52); h.scale(W * 0.5, H * 0.5);
+  const gr = h.createRadialGradient(0, 0, 0, 0, 0, 1);
+  for (let i = 0; i <= 12; i++) {
+    const d = i / 12, a = Math.pow(1 - d, 2.2) * 0.27;
+    gr.addColorStop(d, `rgb(${Math.round(MID[0] * a)},${Math.round(MID[1] * a)},${Math.round(MID[2] * a)})`);
+  }
+  h.fillStyle = gr; h.fillRect(-2, -2, 4, 4);
+  small = document.createElement("canvas"); small.width = Math.max(2, Math.floor(W / 7)); small.height = Math.max(2, Math.floor(H / 7));
+  tiny = document.createElement("canvas"); tiny.width = Math.max(2, Math.floor(W / 22)); tiny.height = Math.max(2, Math.floor(H / 22));
+  // polline
+  const N = 150; sp = [];
+  for (let i = 0; i < N; i++) sp.push({x: rng() * W, y: rng() * H, vx: (rng() - 0.3) * 18, vy: -6 - rng() * 22,
+    ph: rng() * 6.28, f: 1.5 + rng() * 3.5, ch: ".*+'`"[Math.floor(rng() * 5)]});
+  // petali
+  petals = [];
+  for (let i = 0; i < 26; i++) {
+    const ang = rng() * 6.28, rad = Math.sqrt(rng()) * 0.28 * Math.min(W, H);
+    petals.push({t0: T_DOT + T_GROW * 0.85 + i * 0.34 + rng() * 0.2,
+      x0: W / 2 + Math.cos(ang) * rad, y0: H * 0.5 + Math.sin(ang) * rad * 0.6 - 30,
+      vx: (rng() - 0.35) * 40, fall: 55 + rng() * 45, sway: 20 + rng() * 35, swf: 1.2 + rng() * 1.6,
+      rot: rng() * 6.28, spin: (rng() - 0.5) * 3.2, flipf: 1.5 + rng() * 2.5, size: 15 + rng() * 12,
+      ch: "%&@oO"[Math.floor(rng() * 5)]});
+  }
+}
+
+function boxSum(src, dst) {                       // somma 5x5 con bordo a zero
+  for (let r = 0; r < ROWS; r++) { const o = r * COLS;
+    for (let c = 0; c < COLS; c++) { let s = 0; const b = Math.min(COLS - 1, c + 2);
+      for (let k = Math.max(0, c - 2); k <= b; k++) s += src[o + k]; tmp[o + c] = s; } }
+  for (let c = 0; c < COLS; c++)
+    for (let r = 0; r < ROWS; r++) { let s = 0; const b = Math.min(ROWS - 1, r + 2);
+      for (let k = Math.max(0, r - 2); k <= b; k++) s += tmp[k * COLS + c]; dst[r * COLS + c] = s; }
+}
+
+function renderCells(angle, scale, thetaMin, tilt, cx = W / 2, cy = H * 0.52, base = Math.min(W, H) * SIZE) {
+  const ca = Math.cos(angle), sa = Math.sin(angle), ct = Math.cos(tilt), st = Math.sin(tilt);
+  const S = base * scale, n = COLS * ROWS;
+  gd.fill(Infinity); filled.fill(0); win.fill(-1);
+  let any = false;
+  for (let i = 0; i < M; i++) {
+    if (TH[i] < thetaMin) continue;
+    const pz = P[3 * i + 2]; if (pz <= BOTTOM_CUT) continue;
+    const px = P[3 * i], py = P[3 * i + 1];
+    const x = px * ca - py * sa, yy = px * sa + py * ca;
+    const y = yy * ct - pz * st, z = yy * st + pz * ct;
+    const c = Math.floor((cx + x * S) / cw), r = Math.floor((cy - z * S) / ch);
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) continue;
+    const idx = r * COLS + c;
+    if (y < gd[idx]) { gd[idx] = y; win[idx] = i; filled[idx] = 1; any = true; }
+  }
+  if (!any) return null;
+  for (let idx = 0; idx < n; idx++) {
+    if (!filled[idx]) { gdf[idx] = 0; continue; }
+    const i = win[idx], y = gd[idx];
+    const Nx = NR[3 * i], Ny = NR[3 * i + 1], Nz = NR[3 * i + 2];
+    const nx = Nx * ca - Ny * sa, nyy = Nx * sa + Ny * ca;
+    const ny = nyy * ct - Nz * st, nz = nyy * st + Nz * ct;
+    const ndl = nx * L[0] + ny * L[1] + nz * L[2];
+    const diff = Math.pow(Math.abs(ndl) * 0.5 + 0.5, 1.5);
+    const ndh = Math.min(1, Math.abs(nx * Hv[0] + ny * Hv[1] + nz * Hv[2]));
+    const spec = Math.pow(ndh, 140) * 0.75;
+    const rim = Math.pow(1 - Math.abs(ny), 2.6);
+    const uu = UU[i];
+    const ao = 0.22 + 0.78 * Math.pow(clamp(uu * 1.1), 0.85);
+    const fold = 0.5 + 0.5 * Math.pow(clamp(PT[i]), 1.3);
+    const vein = 0.95 + 0.05 * Math.sin(uu * 38 + TH[i] * 2.0);
+    const dl = 0.78 + 0.22 * (-y);
+    let b = (0.04 + 0.96 * Math.pow(diff, 1.25)) * ao * fold * vein * dl;
+    gb[idx] = clamp(b * 1.3 + rim * 0.14); gu[idx] = uu; gs[idx] = spec; gdf[idx] = y;
+  }
+  boxSum(filled, sf); boxSum(gdf, sg);
+  const cells = [];
+  for (let idx = 0; idx < n; idx++) {
+    if (!filled[idx]) continue;
+    const r = Math.floor(idx / COLS), c = idx - r * COLS;
+    const diffd = gdf[idx] - sg[idx] / Math.max(sf[idx], 1);
+    let b = clamp(gb[idx] * (1 - 0.6 * clamp(diffd * 8)) * (1 + 0.22 * clamp(-diffd * 8)));
+    const edge = !(c > 0 && filled[idx - 1] && c < COLS - 1 && filled[idx + 1] &&
+                   r > 0 && filled[idx - COLS] && r < ROWS - 1 && filled[idx + COLS]);
+    if (edge) b = Math.max(b, 0.78);
+    let col = gradient(b, gu[idx], gs[idx]);
+    if (edge) col = col.map((v, k) => v * 0.85 + LIGHT[k] * 0.15);
+    let chr;
+    if (edge) chr = "#%@x$"[(r * 5 + c * 3) % 5];
+    else if (b > 0.38 && (c * 7 + r * 13) % 4 !== 0) { chr = MESSAGE[(c + r * 3) % MESSAGE.length]; if (chr === " ") chr = "o"; }
+    else chr = RAMP[Math.min(RAMP.length - 1, 2 + Math.floor(b * (RAMP.length - 3)))];
+    cells.push({x: c * cw, y: r * ch, ch: chr, r: q(col[0]), g: q(col[1]), b: q(col[2])});
+  }
+  return cells;
+}
+
+function drawCells(cells) {
+  for (const c of cells) { ctx.fillStyle = css(c.r, c.g, c.b); ctx.fillText(c.ch, c.x, c.y); }
+}
+function drawSparkles(t, act) {
+  if (act <= 0.01 || !SHOW_SPARKLES) return;
+  for (const s of sp) {
+    const k = Math.pow(0.5 + 0.5 * Math.sin(t * s.f + s.ph), 2.2) * act;
+    if (k < 0.06) continue;
+    const m = Math.min(1, 0.4 + k), x = mod(s.x + s.vx * t, W), y = mod(s.y + s.vy * t, H);
+    ctx.fillStyle = css(q(SOFT[0] * (0.35 + 0.65 * k) * m + HI[0] * 0.25 * k),
+                        q(SOFT[1] * (0.35 + 0.65 * k) * m + HI[1] * 0.25 * k),
+                        q(SOFT[2] * (0.35 + 0.65 * k) * m + HI[2] * 0.25 * k));
+    ctx.fillText(s.ch, Math.floor(x / cw) * cw, Math.floor(y / ch) * ch);
+  }
+}
+function drawPetals(t, act) {
+  if (!SHOW_PETALS) return;
+  for (const p of petals) {
+    const age = t - p.t0;
+    if (age < 0 || age > 6) continue;
+    const x = p.x0 + p.vx * age + p.sway * Math.sin(age * p.swf);
+    const y = p.y0 + p.fall * age + 6 * age * age;
+    if (y > H + 20) continue;
+    const rot = p.rot + p.spin * age, flip = Math.cos(age * p.flipf);
+    const a = p.size, bsz = a * (0.18 + 0.5 * Math.abs(flip));
+    const cr = Math.cos(rot), sr = Math.sin(rot);
+    const shade = clamp(0.45 + 0.4 * Math.abs(flip) + 0.15 * Math.sin(rot * 2));
+    const life = age < 4.8 ? 1 : Math.max(0, (6 - age) / 1.2);
+    const base = gradient(shade, 0.7, 0).map(v => v * life * act);
+    for (let dx = -3; dx <= 3; dx++) for (let dy = -2; dy <= 2; dy++) {
+      const ox = dx * cw, oy = dy * ch;
+      const xr = ox * cr + oy * sr, yr = -ox * sr + oy * cr;
+      const e = (xr / a) ** 2 + (yr / bsz) ** 2;
+      if (e < 1) {
+        const k = e < 0.5 ? 1 : 1.25;
+        ctx.fillStyle = css(q(base[0] * k), q(base[1] * k), q(base[2] * k));
+        ctx.fillText(p.ch, Math.floor((x + ox) / cw) * cw, Math.floor((y + oy) / ch) * ch);
+      }
+    }
+  }
+}
+function startBreak(cells) {
+  const n = cells.length; let mx = 0, my = 0;
+  for (const c of cells) { mx += c.x; my += c.y; } mx /= n; my /= n;
+  let lo = Infinity, hi = -Infinity;
+  for (const c of cells) { lo = Math.min(lo, c.x - mx); hi = Math.max(hi, c.x - mx); }
+  const norm = () => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(6.2832 * rng());
+  particles = cells.map(c => {
+    const rx = c.x - mx, ry = c.y - my, xn = (rx - lo) / (hi - lo + 1e-9);
+    return {x: c.x, y: c.y, delay: (1 - xn) * 1.1 + rng() * 0.3,
+      vx: 150 + 140 * rng() + 0.7 * rx, vy: -30 + 95 * norm() + 0.45 * ry,
+      life: 1.2 + 1.5 * rng(), col: [c.r, c.g, c.b], ch: c.ch, wob: rng() * 6.28, curl: 12 + 22 * rng()};
+  });
+}
+function drawBreak(t) {
+  particles.forEach((p, i) => {
+    const a = t - p.delay;
+    if (a < 0) { ctx.fillStyle = css(q(p.col[0]), q(p.col[1]), q(p.col[2])); ctx.fillText(p.ch, p.x, p.y); return; }
+    const life = 1 - a / p.life; if (life <= 0) return;
+    const x = p.x + p.vx * a + p.curl * Math.sin(a * 5 + p.wob);
+    const y = p.y + p.vy * a + 30 * a * a + p.curl * 0.6 * Math.cos(a * 4 + p.wob);
+    const soft = ease(a / 1.1) * 0.6, f = Math.pow(life, 0.75);
+    ctx.fillStyle = css(q((p.col[0] * (1 - soft) + SOFT[0] * soft) * f), q((p.col[1] * (1 - soft) + SOFT[1] * soft) * f),
+                        q((p.col[2] * (1 - soft) + SOFT[2] * soft) * f));
+    ctx.fillText(life > 0.55 ? p.ch : ".:'`,"[i % 5], x, y);
+  });
+}
+function drawDot(s = 1) {
+  const cx = Math.floor(Math.floor(W / 2) / cw) * cw, cy = Math.floor(Math.floor(H * 0.52) / ch) * ch;
+  ctx.fillStyle = css(q(HI[0] * s), q(HI[1] * s), q(HI[2] * s)); ctx.fillText(".", cx, cy);
+  ctx.fillStyle = css(q(LIGHT[0] * s * 0.6), q(LIGHT[1] * s * 0.6), q(LIGHT[2] * s * 0.6)); ctx.fillText("*", cx, cy - ch);
+}
+function addHaze(k) {
+  if (k <= 0.01) return;
+  ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, k);
+  ctx.drawImage(haze, 0, 0, W, H);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+}
+function addGlow(strength) {
+  if (!glowOn || strength <= 0.01) return;
+  const k = Math.min(1, strength) * 0.62;
+  const sc = small.getContext("2d"), tc = tiny.getContext("2d");
+  sc.imageSmoothingQuality = tc.imageSmoothingQuality = "high";
+  sc.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, small.width, small.height);
+  tc.drawImage(small, 0, 0, small.width, small.height, 0, 0, tiny.width, tiny.height);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = k; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(small, 0, 0, cv.width, cv.height);
+  ctx.drawImage(tiny, 0, 0, cv.width, cv.height);
+  ctx.drawImage(tiny, 0, 0, cv.width, cv.height);
+  ctx.restore();
+}
+
+function frame(t) {
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  t = t % CYCLE;
+  const angle = t * SPIN, tilt = TILT + (3.5 * Math.PI / 180) * Math.sin(t * 0.7);
+  const t1 = t - T_DOT;
+  if (t < T_DOT) { particles = null; drawDot(0.4 + 0.6 * ease(t / T_DOT)); addGlow(0.5); return; }
+  if (t1 < T_GROW + T_HOLD) {
+    const g = ease(t1 / T_GROW);
+    const scale = (0.06 + 0.94 * g) * (t1 > T_GROW ? 1 + 0.012 * Math.sin(t * 2.2) : 1);
+    const cells = renderCells(angle, scale, 15 * Math.PI - g * 17 * Math.PI - 1e-3, tilt);
+    const pulse = t1 > T_GROW ? Math.exp(-(t1 - T_GROW) * 1.6) * 0.35 : 0;
+    addHaze(0.25 + 0.75 * g);
+    if (cells && cells.length) { drawCells(cells); lastCells = cells; } else drawDot();
+    drawSparkles(t, 0.15 + 0.85 * g); drawPetals(t, 1);
+    addGlow(0.5 + 0.2 * g + pulse);
+    return;
+  }
+  const t2 = t1 - (T_GROW + T_HOLD);
+  if (t2 < T_BREAK) {
+    if (!particles && lastCells) startBreak(lastCells);
+    addHaze(Math.max(0, 1 - t2 / T_BREAK));
+    if (particles) drawBreak(t2);
+    drawSparkles(t, 1); drawPetals(t, Math.max(0, 1 - t2 / T_BREAK));
+    addGlow(0.55 * (1 - 0.5 * t2 / T_BREAK));
+    return;
+  }
+  drawSparkles(t, Math.max(0, 1 - (t2 - T_BREAK) / T_END)); drawDot(0.4); addGlow(0.4);
+}
+
+// --------------------------------------------- scena fissa della mini app (rosa sempre in fiore)
+function sceneMenu(t) {
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  const tilt = TILT + (3.5 * Math.PI / 180) * Math.sin(t * 0.7);
+  const cells = renderCells(t * SPIN, 1 + 0.012 * Math.sin(t * 2.2), -2 * Math.PI - 1e-3, tilt);
+  addHaze(1);
+  if (cells && cells.length) drawCells(cells);
+  drawSparkles(t, 1);
+  petals.forEach((p, i) => { p.t0 = t - ((t + i * 0.27) % 7); });   // petali che cadono di continuo
+  drawPetals(t, 1);
+  addGlow(0.7 + 0.05 * Math.sin(t * 1.5));
+}
+
+// --------------------------------- interfaccia client: rose sui bordi, lente rotazione, nessuna interazione
+const SPOTS = [[0.085, 0.86, 0.16, 0.0], [0.86, 0.22, 0.20, 1.7], [0.88, 0.78, 0.20, 3.1]];
+function sceneClient(t) {
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  const m = Math.min(W, H);
+  for (const [fx, fy, fs, ph] of SPOTS) {
+    const tilt = TILT + (3 * Math.PI / 180) * Math.sin(t * 0.6 + ph);
+    const cells = renderCells(t * SPIN * 0.5 + ph, 1, -2 * Math.PI - 1e-3, tilt, fx * W, fy * H, fs * m);
+    if (cells && cells.length) drawCells(cells);
+  }
+  drawSparkles(t, 0.45);
+  addGlow(0.55);
+}
+
+// aggiorna colori, testo e opzioni dopo una modifica dalle Settings
+function applyLook() {
+  [DEEP, MID, LIGHT, HI, SOFT] = PALETTES[cfg.palette] || PALETTES.Rosa;
+  MESSAGE = ((cfg.message || "").trim() || "let it bloom") + " ";
+  SPIN = +cfg.spin; SHOW_SPARKLES = !!cfg.sparkles; glowOn = !!cfg.glow;
+  document.documentElement.style.setProperty("--lr", LIGHT.join(","));
+  document.documentElement.style.setProperty("--ar", MID.join(","));
+  if (MODE === "client") { layout(); try { cv.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 700, easing: "ease-out" }); } catch (e) {} }   // ricostruisce velo di luce e scintille con i nuovi colori
+}
+
+// ------------------------------------------------------------------ musica
+const ICON = {
+  prev: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg>',
+  next: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg>',
+  play: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
+};
+const COVER_OK = /^data:image\/(png|jpeg|jpg|webp|gif|bmp);base64,[A-Za-z0-9+\/=]+$/;
+const PLATFORMS = [{ id: "spotify", name: "Spotify", color: "#1db954" }, { id: "apple", name: "Apple Music", color: "#fa243c" },
+  { id: "soundcloud", name: "SoundCloud", color: "#ff5500" }, { id: "youtube", name: "YouTube Music", color: "#ff2d2d" }, { id: "deezer", name: "Deezer", color: "#a238ff" }];
+const platName = id => (PLATFORMS.find(p => p.id === id) || { name: "your music app" }).name;
+let lastMusic = null, musicChoosing = false;
+const rerenderMusic = () => { if (lastMusic) applyMusic(lastMusic); };
+const mmss = n => { n = Math.max(0, n | 0); return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0"); };
+function initMusicIcons() {
+  for (const p of ["m", "w"]) { document.getElementById(p + "Prev").innerHTML = ICON.prev; document.getElementById(p + "Next").innerHTML = ICON.next; document.getElementById(p + "Play").innerHTML = ICON.play; }
+}
+function applyMusic(st) {
+  if (!st) return;
+  const g = id => document.getElementById(id);
+  const cover = COVER_OK.test(st.cover || "") ? st.cover : "";
+  const playing = st.status === "Playing", on = !!st.active;
+  const title = on ? (st.title || "Unknown title") : "Nothing is playing";
+  const sub = on ? [st.artist, st.album].filter(Boolean).join(" \u00b7 ") : "Start music in your app";
+  lastMusic = st;
+  const mk = (st.app || "") + "|" + (st.title || "") + "|" + (st.artist || "");
+  if (mk !== applyMusic.mk) { applyMusic.mk = mk; for (const cid of ["mCover", "wCover"]) { const el = document.getElementById(cid); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); } }
+  const picking = !st.connected || musicChoosing;
+  g("mPick").hidden = !picking; g("mWait").hidden = picking || on; g("mPlayer").hidden = picking || !on; g("mTools").hidden = !st.connected || picking;
+  g("mWaitTitle").textContent = "Waiting for " + platName(st.platform);
+  if (st.error && !st.connected) g("mSt").textContent = st.error;
+  g("mSrc").textContent = on ? (st.appName || "Music") : "Not playing";
+  g("mTitle").textContent = title; g("mArtist").textContent = sub;
+  g("mCover").style.backgroundImage = cover ? 'url("' + cover + '")' : ""; g("mCover").textContent = cover ? "" : "\u266a";
+  g("mPlayer").style.setProperty("--cover", cover ? 'url("' + cover + '")' : "none");
+  g("mFill").style.width = on && st.dur > 0 ? Math.min(100, (st.pos / st.dur) * 100) + "%" : "0%";
+  g("mPos").textContent = on ? mmss(st.pos) : "0:00"; g("mDur").textContent = on && st.dur > 0 ? mmss(st.dur) : "0:00";
+  g("mPlay").innerHTML = playing ? ICON.pause : ICON.play;
+  g("wTitle").textContent = title; g("wArtist").textContent = on ? (st.artist || st.appName || "") : "Start music in your app";
+  g("wCover").style.backgroundImage = cover ? 'url("' + cover + '")' : ""; g("wCover").textContent = cover ? "" : "\u266a";
+  g("wPlay").innerHTML = playing ? ICON.pause : ICON.play;
+}
+
+// ------------------------------------------------------------------ ciclo
+const close = () => window.close();
+const act = what => { if (window.blossom) window.blossom[what](); };
+let t = 0, last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = now - last; if (dt < (MODE === "client" ? 48 : 32)) return;
+  if (MODE === "client" && !dirty && (document.hidden || !document.hasFocus())) { last = now; return; }   // in secondo piano (es. mentre giochi): sfondo fermo
+  dirty = false;
+  last = now; t += Math.min(dt, 100) / 1000 * SPEED;
+  if (MODE === "menu") { sceneMenu(t); return; }
+  if (MODE === "client") { sceneClient(t); return; }
+  if (MODE === "intro" && t >= CYCLE) { close(); return; }       // un solo giro, poi si chiude
+  if (!LOOP && MODE === "client" && t >= CYCLE) t = CYCLE - 0.001;
+  frame(t);
+}
+window.addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (MODE === "menu") {
+    if (k === "enter" || k === "o") act("open"); else if (k === "escape" || k === "q" || k === "e") act("exit");
+    return;
+  }
+  if (MODE === "client") return;
+  if (k === "escape" || k === "q") close();
+  else if (k === " ") { t = 0; particles = null; e.preventDefault(); }
+  else if (k === "g") glowOn = !glowOn;
+  else if (k === "f") toggleFs();
+});
+function toggleFs() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+}
+if (MODE === "intro") window.addEventListener("mousedown", close);
+let rs; window.addEventListener("resize", () => { clearTimeout(rs); rs = setTimeout(layout, 120); });
+
+document.documentElement.style.setProperty("--lr", LIGHT.join(","));
+document.documentElement.style.setProperty("--ar", MID.join(","));
+if (MODE === "client") document.body.classList.add("client");
+if (MODE === "client") {
+  const $ = id => document.getElementById(id), api = window.blossom && window.blossom.flags;
+  const say = (msg, cls) => { const e = $("flagStatus"); e.textContent = msg || ""; e.className = cls || ""; if (msg && (cls === "ok" || cls === "err")) toast(msg, cls); };
+  let loaded = false;
+  const VIEWS = { flags: ["flagsView", "navFlags"], presets: ["presetView", "navPresets"], opt: ["optView", "navOpt"], srv: ["srvView", "navSrv"], home: ["homeView", "navHome"], net: ["netView", "navNet"], music: ["musicView", "navMusic"], set: ["setView", "navSet"] };
+  const show = v => { $("empty").hidden = true; for (const k in VIEWS) { $(VIEWS[k][0]).hidden = k !== v; $(VIEWS[k][1]).classList.toggle("on", k === v); } moveInd(); };
+  const openFlags = async () => {
+    show("flags");
+    if (loaded || !api) return; loaded = true;
+    try { const r = await api.load(); $("flagText").value = r.text || ""; if (!r.found) say("Roblox not found on this PC.", "err"); } catch (e) {}
+  };
+  $("navFlags").onclick = openFlags;
+
+  // ---- Preset FastFlag: per aggiungerne uno basta una voce in questa lista
+  const PRESETS = [
+    { name: "Performance", desc: "Lighter on your PC: less anti-aliasing and the most stable graphics API.",
+      flags: { FIntDebugForceMSAASamples: "1", FFlagDebugGraphicsPreferD3D11: "True", FFlagHandleAltEnterFullscreenManually: "False" } },
+    { name: "Quality", desc: "Sharper image: full textures, more anti-aliasing and more detail at a distance. Heavier on your graphics card.",
+      flags: { FIntDebugForceMSAASamples: "4", DFFlagTextureQualityOverrideEnabled: "True", DFIntTextureQualityOverride: "3",
+        DFIntCSGLevelOfDetailSwitchingDistance: "250", DFIntCSGLevelOfDetailSwitchingDistanceL12: "500",
+        DFIntCSGLevelOfDetailSwitchingDistanceL23: "750", DFIntCSGLevelOfDetailSwitchingDistanceL34: "1000" } },
+    { name: "CRZ", desc: "Low-end FPS preset: lowest detail, textures and quality level. Built from your list, allowed flags only.",
+      flags: {"FFlagHandleAltEnterFullscreenManually": "False","FFlagDebugGraphicsPreferD3D11": "True","DFFlagDisableDPIScale": "True","DFFlagDebugPauseVoxelizer": "True","FIntDebugForceMSAASamples": "0","DFIntDebugFRMQualityLevelOverride": "1","DFFlagTextureQualityOverrideEnabled": "True","DFIntTextureQualityOverride": "6","DFIntCSGLevelOfDetailSwitchingDistance": "1","DFIntCSGLevelOfDetailSwitchingDistanceL12": "0","DFIntCSGLevelOfDetailSwitchingDistanceL23": "0","DFIntCSGLevelOfDetailSwitchingDistanceL34": "0"} },
+  ];
+  const list = $("presetList");
+  PRESETS.forEach((p, i) => {
+    const c = document.createElement("div"); c.className = "card"; c.style.marginBottom = "14px";
+    const h = document.createElement("h3"); h.textContent = p.name;
+    const d = document.createElement("p"); d.textContent = p.desc;
+    const pre = document.createElement("pre"); pre.textContent = JSON.stringify(p.flags, null, 2);
+    const row = document.createElement("div"); row.className = "row";
+    const bA = document.createElement("button"); bA.className = "btn pri"; bA.textContent = "Apply";
+    const bE = document.createElement("button"); bE.className = "btn"; bE.textContent = "Open in editor";
+    const st = document.createElement("span"); st.style.cssText = "font-size:12px;margin-left:6px";
+    bA.onclick = async () => {
+      if (!api) return; bA.disabled = true; st.style.color = "rgba(246,220,233,.55)"; st.textContent = "Applying...";
+      try { const r = await api.apply(JSON.stringify(p.flags)); st.style.color = r.ok ? "#9be6b4" : "#ff9a9a"; st.textContent = r.ok ? p.name + " applied" : r.error; toast(r.ok ? p.name + " applied" : r.error, r.ok ? "ok" : "err"); if (r.ok) { $("flagText").value = JSON.stringify(p.flags, null, 2); refresh(); } }
+      catch (e) { st.style.color = "#ff9a9a"; st.textContent = "Something went wrong."; }
+      bA.disabled = false;
+    };
+    bE.onclick = async () => { await openFlags(); $("flagText").value = JSON.stringify(p.flags, null, 2); say(""); };
+    row.append(bA, bE, st); c.append(h, d, pre, row); list.append(c);
+  });
+  $("navPresets").onclick = () => show("presets");
+
+  // ---- Optimizer
+  let sysLoaded = false, recName = "";
+  $("navOpt").onclick = async () => {
+    show("opt");
+    const sys = window.blossom && window.blossom.sys; if (sysLoaded || !sys) return; sysLoaded = true;
+    try {
+      const r = await sys.info();
+      $("oCpu").textContent = r.cpu; $("oCores").textContent = r.cores + " threads"; $("oRam").textContent = r.ramGB + " GB";
+      $("oGpu").textContent = r.gpu || "Not detected";
+      recName = r.rec.name; $("oRec").textContent = r.rec.name; $("oWhy").textContent = r.rec.why; $("oGo").disabled = false;
+    } catch (e) { $("oCpu").textContent = "Could not read your PC."; sysLoaded = false; }
+  };
+  $("oGo").onclick = async () => {
+    const p = PRESETS.find(x => x.name === recName); if (!p || !api) return;
+    const st = $("oSt"); $("oGo").disabled = true; st.style.color = "rgba(246,220,233,.55)"; st.textContent = "Optimizing...";
+    try {
+      const r = await api.apply(JSON.stringify(p.flags));
+      st.style.color = r.ok ? "#9be6b4" : "#ff9a9a"; st.textContent = r.ok ? p.name + " applied. Restart Roblox if it is open." : r.error; toast(r.ok ? p.name + " applied" : r.error, r.ok ? "ok" : "err");
+      if (r.ok) { $("flagText").value = JSON.stringify(p.flags, null, 2); refresh(); }
+    } catch (e) { st.style.color = "#ff9a9a"; st.textContent = "Something went wrong."; }
+    $("oGo").disabled = false;
+  };
+
+  // ---- Speed Test
+  const nt = window.blossom && window.blossom.net;
+  const col = l => l === "good" ? "good" : l === "ok" ? "mid" : "bad";
+  const setV = (id, text, lvl) => { animNum($(id), text); $(id).className = lvl ? col(lvl) : ""; };
+  const act = (t, ok) => { $("nAct").textContent = t; $("nAct").style.color = ok ? "#9be6b4" : "#ff9a9a"; };
+  if (nt) nt.onProgress(d => { $("nSt").textContent = d.stage === "ping" ? "Testing ping to Roblox..." : "Testing download... " + Math.round(d.value || 0) + " Mbps"; });
+  $("navNet").onclick = () => show("net");
+  $("nGo").onclick = async () => {
+    if (!nt) return; $("nGo").disabled = true; $("nRes").hidden = true; $("nAct").textContent = ""; $("nSt").style.color = "rgba(246,220,233,.55)"; $("nSt").textContent = "Starting...";
+    try {
+      const r = await nt.test();
+      if (!r.ok) { $("nSt").style.color = "#ff9a9a"; $("nSt").textContent = r.error; }
+      else {
+        $("nSt").textContent = "";
+        $("nVerdict").textContent = r.verdict; $("nVerdict").className = "rec " + col(r.worst);
+        setV("nPing", r.ping + " ms", r.levels.ping); setV("nJit", r.jitter + " ms", r.levels.jitter); setV("nDown", r.down + " Mbps", r.levels.down);
+        $("nConn").textContent = r.conn;
+        $("nTips").textContent = ""; for (const t of r.tips) { const li = document.createElement("li"); li.textContent = t; $("nTips").append(li); }
+        $("nOpt").hidden = r.worst === "good"; $("nRes").hidden = false;
+      }
+    } catch (e) { $("nSt").style.color = "#ff9a9a"; $("nSt").textContent = "Something went wrong."; }
+    $("nGo").disabled = false; $("nGo").textContent = "Test again";
+  };
+  $("nFlush").onclick = async () => { if (!nt) return; $("nFlush").disabled = true; act("Waiting for Windows permission..."); $("nAct").style.color = "rgba(246,220,233,.55)";
+    const r = await nt.flush(); act(r.ok ? "DNS cache cleared. Run the test again to compare." : r.error, r.ok); $("nFlush").disabled = false; };
+  $("nSet").onclick = () => { if (nt) nt.settings(); };
+  $("nSrv").onclick = () => { show("srv"); $("sQ").focus(); };
+
+  // ---- Settings (salvataggio automatico)
+  const sApi = window.blossom && window.blossom.settings;
+  const NAMES = { Rosa: "Rose", Rosso: "Red", Viola: "Purple", Azzurro: "Blue", Verde: "Green", Oro: "Gold", Bianco: "White" };
+  const sMsg = (t, ok) => { const e = $("sSt"); e.textContent = t || ""; e.style.color = ok ? "#9be6b4" : "#ff9a9a"; if (t) toast(t === "Saved" ? "Settings saved" : t, ok ? "ok" : "err"); };
+  let sTimer = null, sPending = {};
+  const persist = patch => {
+    Object.assign(sPending, patch); clearTimeout(sTimer);
+    sTimer = setTimeout(async () => {
+      const p = sPending; sPending = {};
+      try { const r = await sApi.save(p); sMsg(r.ok ? "Saved" : "Could not save", r.ok); } catch (e) { sMsg("Could not save", false); }
+    }, 350);
+  };
+  const change = patch => { Object.assign(cfg, patch); applyLook(); syncSettings(); persist(patch); };
+  const syncSettings = (startWin) => {
+    document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.p === cfg.palette));
+    if (document.activeElement !== $("sMsg")) $("sMsg").value = cfg.message === undefined ? "let it bloom" : cfg.message;
+    $("sSpin").value = cfg.spin; $("sSpinV").textContent = (+cfg.spin).toFixed(1) + "x";
+    $("sGlow").checked = !!cfg.glow; $("sSpk").checked = !!cfg.sparkles; $("sIntro").checked = cfg.intro !== false; $("sWel").checked = cfg.welcome !== false; $("sAuto").checked = cfg.autoFlags !== false; $("sBg").checked = cfg.background === true;
+    $("sUpd").checked = cfg.autoUpdate !== false; if (document.activeElement !== $("upSrc")) $("upSrc").value = cfg.updateSource || ""; $("sDisc").checked = cfg.discord === true; $("sDiscM").checked = cfg.discordMusic === true;
+    if (document.activeElement !== $("sDiscId")) $("sDiscId").value = cfg.discordId || "";
+    if (typeof startWin === "boolean") $("sWin").checked = startWin;
+  };
+  for (const name of Object.keys(PALETTES)) {
+    const [, m, l] = PALETTES[name], b = document.createElement("button");
+    b.className = "chip"; b.dataset.p = name; b.title = NAMES[name]; b.style.background = `linear-gradient(135deg, rgb(${m}), rgb(${l}))`;
+    b.onclick = () => change({ palette: name }); $("sPal").append(b);
+  }
+  $("sMsg").addEventListener("input", () => change({ message: $("sMsg").value }));
+  $("sSpin").addEventListener("input", () => change({ spin: +$("sSpin").value }));
+  $("sGlow").onchange = () => change({ glow: $("sGlow").checked }); $("sSpk").onchange = () => change({ sparkles: $("sSpk").checked });
+  $("sIntro").onchange = () => change({ intro: $("sIntro").checked }); $("sWel").onchange = () => change({ welcome: $("sWel").checked });
+  $("sWin").onchange = () => persist({ startWithWindows: $("sWin").checked });
+  // ---- Aggiornamenti
+  const uApi = window.blossom && window.blossom.updates;
+  const upSay = (t, c) => { $("upMsg").textContent = t; $("upMsg").style.color = c || ""; };
+  const markAvail = () => { const e = $("ver"); e.textContent = e.textContent.replace(/ \u00b7 .*/, "") + " \u00b7 Update available"; e.classList.add("up"); };
+  if (uApi) {
+    uApi.info().then(i => { $("ver").textContent = "v" + i.version; $("upCur").textContent = i.version; $("upSrcRow").hidden = !!i.builtIn; if (!i.configured) upSay("Updates are not set up yet. Add the update source below."); }).catch(() => {});
+    uApi.onAvailable(d => { markAvail(); toast("Update available: " + d.latest); });
+    uApi.onProgress(d => { $("upProg").hidden = false; $("upBar").style.width = d.percent + "%"; $("upSt").style.color = "rgba(246,220,233,.55)"; $("upSt").textContent = d.stage === "launching" ? "Starting the installer..." : "Downloading... " + d.percent + "%"; });
+  }
+  $("ver").onclick = () => { if ($("ver").classList.contains("up")) $("navSet").click(); };
+  $("sUpd").onchange = () => change({ autoUpdate: $("sUpd").checked });
+  $("upSrc").addEventListener("input", () => change({ updateSource: $("upSrc").value.trim() }));
+  $("upCheck").onclick = async () => {
+    if (!uApi) return; $("upCheck").disabled = true; upSay("Checking...");
+    try {
+      const r = await uApi.check();
+      if (!r.ok) { upSay(r.error, r.notConfigured ? "" : "#ff9a9a"); $("upAvail").hidden = true; }
+      else if (r.available) { upSay("Version " + r.latest + " is available.", "#ffe08a"); $("upAvail").hidden = false; $("upTitle").textContent = "Version " + r.latest + " is ready to install"; $("upNotes").textContent = r.notes || "No release notes."; $("upProg").hidden = true; $("upSt").textContent = ""; markAvail(); }
+      else { upSay("You're up to date.", "#9be6b4"); $("upAvail").hidden = true; }
+    } catch (e) { upSay("Could not check for updates.", "#ff9a9a"); }
+    $("upCheck").disabled = false;
+  };
+  $("upGo").onclick = async () => {
+    if (!uApi) return; $("upGo").disabled = true; $("upSt").style.color = "rgba(246,220,233,.55)"; $("upSt").textContent = "Starting...";
+    try { const r = await uApi.install(); if (!r.ok) { $("upSt").style.color = "#ff9a9a"; $("upSt").textContent = r.error; $("upProg").hidden = true; $("upGo").disabled = false; } }
+    catch (e) { $("upSt").style.color = "#ff9a9a"; $("upSt").textContent = "Something went wrong."; $("upGo").disabled = false; }
+  };
+  $("sDisc").onchange = () => change({ discord: $("sDisc").checked }); $("sDiscM").onchange = () => change({ discordMusic: $("sDiscM").checked });
+  $("sDiscId").addEventListener("input", () => change({ discordId: $("sDiscId").value.trim() }));
+  const dApi = window.blossom && window.blossom.discord;
+  const paintDisc = st => {
+    const e = $("sDiscSt"); if (!st) return; let t = "Discord is off.", c = "rgba(246,220,233,.6)";
+    if (st.state === "no-id") { t = "Add your Application ID to turn this on."; c = "#ffe08a"; }
+    else if (st.state === "waiting") { t = "Waiting for Discord. Open the Discord app on this PC."; c = "#ffe08a"; }
+    else if (st.state === "connected") { t = "Connected to Discord" + (st.user ? " as " + st.user : "") + "."; c = "#9be6b4"; }
+    else if (st.state === "error") { t = "Discord problem: " + (st.message || "unknown error"); c = "#ff9a9a"; }
+    e.textContent = t; e.style.color = c;
+  };
+  if (dApi) { dApi.onStatus(paintDisc); setInterval(() => { if (!$("setView").hidden) dApi.status().then(paintDisc).catch(() => {}); }, 3000); }
+  $("sAuto").onchange = () => change({ autoFlags: $("sAuto").checked }); $("sBg").onchange = () => change({ background: $("sBg").checked });
+  $("sReset").onclick = async () => { try { const r = await sApi.reset(); Object.assign(cfg, r.cfg); applyLook(); syncSettings(r.startWithWindows); sMsg("Defaults restored", true); } catch (e) { sMsg("Could not reset", false); } };
+  $("navSet").onclick = async () => { show("set"); sMsg(""); if (dApi) dApi.status().then(paintDisc).catch(() => {}); try { const r = sApi && await sApi.load(); if (r) { Object.assign(cfg, r.cfg); syncSettings(r.startWithWindows); } else syncSettings(); } catch (e) { syncSettings(); } };
+
+  // ---- Music
+  const mu = window.blossom && window.blossom.music;
+  $("navMusic").onclick = () => show("music");
+  if (mu) {
+    const pick = async id => { $("mSt").textContent = ""; musicChoosing = false; const r = await mu.choose(id); if (!r.ok) { $("mSt").textContent = r.error; musicChoosing = true; } rerenderMusic(); };
+    for (const p of PLATFORMS) {
+      const b = document.createElement("button"), i = document.createElement("i"), t = document.createElement("span");
+      b.className = "pbtn"; b.style.setProperty("--c", p.color); t.textContent = p.name; b.append(i, t); b.onclick = () => pick(p.id); $("mGrid").append(b);
+    }
+    $("mReopen").onclick = () => { if (lastMusic && lastMusic.platform) pick(lastMusic.platform); };
+    $("mOther").onclick = () => { musicChoosing = true; rerenderMusic(); }; $("mChange").onclick = () => { musicChoosing = true; rerenderMusic(); };
+    $("mOff").onclick = async () => { musicChoosing = false; await mu.disconnect(); }; $("mMini").onclick = () => mu.widget(true);
+    $("mPrev").onclick = () => mu.command("prev"); $("mPlay").onclick = () => mu.command("toggle"); $("mNext").onclick = () => mu.command("next");
+    mu.onState(applyMusic); mu.state().then(applyMusic).catch(() => {});
+  }
+
+  // ---- Server Finder
+  const srv = window.blossom && window.blossom.servers;
+  const sInfo = (t, cls) => { $("sInfo").textContent = t; $("sInfo").className = "note " + (cls || ""); };
+  $("navSrv").onclick = () => { show("srv"); $("sQ").focus(); };
+  $("sQ").addEventListener("keydown", e => { if (e.key === "Enter") $("sGo").click(); });
+  $("sSort").onchange = () => { if ($("sQ").value.trim()) $("sGo").click(); };
+  $("sGo").onclick = async () => {
+    if (!srv) return; $("sGo").disabled = true; $("srvList").textContent = ""; sInfo("Searching...");
+    try {
+      const r = await srv.find($("sQ").value, $("sSort").value);
+      if (!r.ok) { sInfo(r.error, "bad"); }
+      else {
+        sInfo((r.name ? r.name + " · " : "") + r.servers.length + " open servers");
+        for (const s of r.servers) {
+          const row = document.createElement("div"); row.className = "srow"; row.style.animationDelay = Math.min(r.servers.indexOf(s), 14) * 30 + "ms";
+          const cell = (main, cls, sub) => { const d = document.createElement("div"); const b = document.createElement("b"); b.textContent = main; if (cls) b.className = cls;
+            const m = document.createElement("span"); m.className = "m"; m.textContent = sub; d.append(b, m); return d; };
+          row.append(cell(s.playing + " / " + s.max, "", "Players"),
+                     cell(s.ping === null ? "-" : s.ping + " ms", s.ping === null ? "" : s.ping < 80 ? "good" : s.ping < 150 ? "mid" : "bad", "Ping"),
+                     cell(s.fps === null ? "-" : String(s.fps), s.fps === null ? "" : s.fps >= 55 ? "good" : s.fps >= 40 ? "mid" : "bad", "Server FPS"));
+          const j = document.createElement("button"); j.className = "btn pri"; j.textContent = "Join";
+          j.onclick = async () => { j.disabled = true; sInfo("Opening Roblox..."); const x = await srv.join(r.placeId, s.id); sInfo(x.ok ? "Roblox is opening. If the server is full or closed, Roblox may pick another one." : x.error, x.ok ? "" : "bad"); j.disabled = false; };
+          row.append(j); $("srvList").append(row);
+        }
+      }
+    } catch (e) { sInfo("Something went wrong.", "bad"); }
+    $("sGo").disabled = false;
+  };
+  const run = async kind => {
+    if (!api) return;
+    $("bApply").disabled = $("bLaunch").disabled = true; say(kind === "launch" ? "Launching Roblox..." : "Applying...");
+    try {
+      const r = await api[kind]($("flagText").value);
+      if (r.ok) say(`${r.flags} flag${r.flags === 1 ? "" : "s"} applied${r.launched ? " · Roblox launched" : ""}`, "ok"); else say(r.error, "err");
+    } catch (e) { say("Something went wrong.", "err"); }
+    $("bApply").disabled = $("bLaunch").disabled = false;
+    refresh();
+  };
+  // badge account in alto a destra
+  const ac = window.blossom && window.blossom.acct;
+  const msg = (t, err) => { $("popMsg").textContent = t; $("popMsg").className = err ? "err" : ""; };
+  const paint = a => {
+    const on = !!(a && a.linked && a.online);
+    $("acctName").textContent = a && a.linked ? (a.displayName || a.name) : "No account";
+    $("acctState").textContent = on ? "Connected" : "Disconnected";
+    $("acctDot").className = "dot " + (on ? "on" : "off");
+    const av = $("avatar");
+    if (a && a.avatar) { av.style.backgroundImage = `url("${a.avatar}")`; av.textContent = ""; } else { av.style.backgroundImage = ""; av.textContent = "?"; }
+    $("pOut").hidden = !(a && a.linked);
+    $("pLink").textContent = a && a.linked ? "Change" : "Connect";
+  };
+  const loadAcct = async () => { if (!ac) return; try { paint(await ac.load()); } catch (e) {} };
+  $("acctBtn").onclick = () => { $("pop").hidden = !$("pop").hidden; if (!$("pop").hidden) $("acctInput").focus(); };
+  document.addEventListener("mousedown", e => { if (!$("acct").contains(e.target)) $("pop").hidden = true; });
+  $("pLink").onclick = async () => {
+    if (!ac) return; msg("Connecting...");
+    try { const r = await ac.link($("acctInput").value); if (r.ok) { paint(r); $("pop").hidden = true; $("acctInput").value = ""; msg("Shows your public Roblox avatar. No password needed."); } else msg(r.error, true); }
+    catch (e) { msg("Something went wrong.", true); }
+  };
+  $("pOut").onclick = async () => { if (ac) { await ac.unlink(); paint({ linked: false }); $("pop").hidden = true; } };
+  $("acctInput").addEventListener("keydown", e => { if (e.key === "Enter") $("pLink").click(); });
+  loadAcct(); setInterval(loadAcct, 60000);
+  const dot = (id, cls) => { $(id).className = "dot " + (cls || ""); };
+  const refresh = async () => {
+    if (!api || !api.status) return;
+    try {
+      const r = await api.status();
+      dot("dRb", r.installed ? "on" : "off"); $("vRb").textContent = r.installed ? "Installed" : "Not found";
+      dot("dRun", r.running ? "on" : ""); $("vRun").textContent = r.running ? "Running" : "Closed";
+      dot("dFl", r.flags ? "on" : ""); $("vFl").textContent = r.flags ? r.flags + " applied" : "None";
+    } catch (e) {}
+  };
+  refresh(); setInterval(() => { if (!document.hidden) refresh(); }, 6000);
+  let resetArm = null;
+  $("bReset").onclick = async () => {
+    if (!resetArm) { $("bReset").textContent = "Click again to confirm"; resetArm = setTimeout(() => { resetArm = null; $("bReset").textContent = "Reset flags"; }, 3500); return; }
+    clearTimeout(resetArm); resetArm = null; $("bReset").textContent = "Reset flags";
+    if (!api) return; say("Resetting...");
+    try { const r = await api.reset(); if (r.ok) { $("flagText").value = ""; say("Flags removed. Roblox is back to default.", "ok"); refresh(); } else say(r.error, "err"); }
+    catch (e) { say("Something went wrong.", "err"); }
+  };
+  if (api && api.onSynced) api.onSynced(() => { say("Flags re-applied to the new Roblox version.", "ok"); refresh(); });
+  $("bApply").onclick = () => run("apply");
+  $("bLaunch").onclick = () => run("launch");
+  const report = (r, ok) => toast(r.ok ? r.msg || ok : r.error, r.ok ? "ok" : "err");
+  document.querySelectorAll("[data-vanilla]").forEach(b => b.onclick = async () => { if (!api) return; b.disabled = true; try { report(await api.vanilla(), "Launching Roblox without flags."); } finally { b.disabled = false; } });
+  document.querySelectorAll("[data-lag]").forEach(b => b.onclick = async () => { if (window.blossom) report(await window.blossom.lag(b.dataset.lag)); });
+
+  // =================== Rifiniture: icone, indicatore, onde, notifiche, numeri, parallasse ===================
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ICONS = {
+    navHome: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+    navFlags: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+    navPresets: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+    navOpt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+    navSrv: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    navNet: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+    navMusic: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    navSet: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  };
+  const svg = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+  document.querySelectorAll(".navbtn").forEach(b => { const t = b.textContent; b.innerHTML = svg(ICONS[b.id] || "") + "<span>" + t + "</span>"; });
+  document.querySelectorAll(".hcard").forEach((c, i) => { c.querySelector(".hic").innerHTML = svg(ICONS[c.dataset.go] || ""); c.style.setProperty("--i", i); c.onclick = () => $(c.dataset.go).click(); });
+
+  // indicatore del menu: scivola da una voce all'altra
+  const navEl = $("nav"), ind = document.createElement("div"); ind.id = "navInd"; navEl.prepend(ind);
+  const moveInd = () => { const b = navEl.querySelector(".navbtn.on"); if (!b) { ind.style.opacity = 0; return; } ind.style.opacity = 1; ind.style.height = b.offsetHeight + "px"; ind.style.transform = "translateY(" + b.offsetTop + "px)"; };
+  new ResizeObserver(moveInd).observe(navEl);
+
+  // onda al clic
+  document.addEventListener("pointerdown", e => {
+    const b = e.target.closest && e.target.closest(".btn,.cb,.pbtn,.hcard"); if (!b || b.disabled || reduce) return;
+    const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2, sp = document.createElement("span");
+    sp.className = "ripple"; sp.style.cssText = "width:" + d + "px;height:" + d + "px;left:" + (e.clientX - r.left - d / 2) + "px;top:" + (e.clientY - r.top - d / 2) + "px";
+    b.appendChild(sp); setTimeout(() => sp.remove(), 700);
+  });
+
+  // notifiche
+  const tbox = document.createElement("div"); tbox.id = "toasts"; document.body.appendChild(tbox);
+  window.toast = (msg, kind) => {
+    if (!msg) return; while (tbox.children.length >= 3) tbox.firstChild.remove();
+    const t = document.createElement("div"); t.className = "toast " + (kind === "err" ? "err" : "ok"); t.textContent = msg; tbox.appendChild(t);
+    setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 350); }, 3300);
+  };
+
+  // numeri che salgono fino al valore
+  window.animNum = (el, text) => {
+    const m = /^(-?[\d.]+)(.*)$/.exec(String(text));
+    if (!m || reduce) { el.textContent = text; return; }
+    const to = parseFloat(m[1]), dec = (m[1].split(".")[1] || "").length, suf = m[2], t0 = performance.now(), dur = 850;
+    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = (to * e).toFixed(dec) + suf; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  };
+
+  // profondita': lo sfondo con le rose segue appena il mouse (a 60 fps, senza ridisegnare le rose)
+  if (!reduce) {
+    let tx = 0, ty = 0, px = 0, py = 0;
+    window.addEventListener("mousemove", e => { tx = (e.clientX / window.innerWidth - .5) * 2; ty = (e.clientY / window.innerHeight - .5) * 2; });
+    let on = false;
+    const par = () => { px += (tx - px) * .1; py += (ty - py) * .1; cv.style.transform = "translate3d(" + (-px * 16).toFixed(2) + "px," + (-py * 11).toFixed(2) + "px,0) scale(1.035)";
+      on = Math.abs(tx - px) + Math.abs(ty - py) > .003; if (on) requestAnimationFrame(par); };
+    window.addEventListener("mousemove", () => { if (!on) { on = true; requestAnimationFrame(par); } });
+    par();
+  }
+
+  // pagina iniziale: Home, con il saluto giusto per l'ora
+  const hr = new Date().getHours();
+  $("hello").textContent = hr < 5 ? "Good night" : hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+  if (window.blossom && window.blossom.acct) window.blossom.acct.load().then(a => { if (a && a.linked) $("hello").textContent += ", " + (a.displayName || a.name); }).catch(() => {});
+  $("navHome").onclick = () => show("home");
+  show("home");
+}
+if (MODE === "menu") {
+  document.body.classList.add("menu");
+  document.documentElement.style.setProperty("--c", `rgb(${LIGHT.map(v => Math.round(v * 0.9)).join(",")})`);
+  document.documentElement.style.setProperty("--h", `rgb(${HI.join(",")})`);
+  document.getElementById("bOpen").onclick = () => act("open");
+  document.getElementById("bExit").onclick = () => act("exit");
+}
+initMusicIcons();
+if (MODE === "widget") {
+  document.documentElement.classList.add("widget"); document.body.classList.add("widget");
+  const mu = window.blossom && window.blossom.music;
+  if (mu) {
+    document.getElementById("wPrev").onclick = () => mu.command("prev"); document.getElementById("wPlay").onclick = () => mu.command("toggle");
+    document.getElementById("wNext").onclick = () => mu.command("next"); document.getElementById("wClose").onclick = () => mu.widget(false);
+    document.getElementById("wCover").onclick = () => mu.open();
+    mu.onState(applyMusic); mu.state().then(applyMusic).catch(() => {});
+  }
+} else { layout(); requestAnimationFrame(tick); }
+})();
+</script>
+</body>
+</html>

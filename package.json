@@ -1,0 +1,30 @@
+{
+  "name": "blossom-client",
+  "productName": "Blossom Client",
+  "version": "1.2.0",
+  "description": "Blossom Client",
+  "main": "main.js",
+  "build": {
+    "appId": "com.blossom.client",
+    "electronVersion": "33.2.1",
+    "files": [
+      "*.js",
+      "*.html",
+      "*.png",
+      "*.ps1",
+      "package.json"
+    ],
+    "extraFiles": [
+      "python/*.py",
+      "LEGGIMI.txt",
+      "Impostazioni.bat"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icon256.png"
+    },
+    "nsis": {
+      "artifactName": "Blossom-Client-Setup-${version}.exe"
+    }
+  }
+}
