@@ -290,12 +290,13 @@ input[type=range]{transition:filter .3s}input[type=range]:hover{filter:brightnes
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 #side .navbtn{margin-top:4px!important;padding-top:8px;padding-bottom:8px}
 #topList .srow{display:flex;justify-content:space-between;align-items:center}#topList .srow div{display:flex;flex-direction:column}
+#nav{overflow-y:auto;min-height:0}#nav .navbtn{flex:none}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="app">
-  <aside class="panel" id="side"><div class="brand">Blossom Client</div><div class="nav" id="nav"><button class="navbtn" id="navHome">Home</button><button class="navbtn" id="navFlags" style="margin-top:6px">FastFlag</button><button class="navbtn" id="navPresets" style="margin-top:6px">Preset FastFlag</button><button class="navbtn" id="navOpt" style="margin-top:6px">Optimizer</button><button class="navbtn" id="navSrv" style="margin-top:6px">Server Finder</button><button class="navbtn" id="navTop" style="margin-top:6px">Most played</button><button class="navbtn" id="navNet" style="margin-top:6px">Speed Test</button><button class="navbtn" id="navMusic" style="margin-top:6px">Music</button><button class="navbtn" id="navSet" style="margin-top:6px">Settings</button><button class="navbtn" id="navCode" style="margin-top:6px">Open Source</button></div><div id="status"><div class="stt">Status</div>
+  <aside class="panel" id="side"><div class="brand">Blossom Client</div><div class="nav" id="nav"><button class="navbtn" id="navHome">Home</button><button class="navbtn" id="navFlags" style="margin-top:6px">FastFlag</button><button class="navbtn" id="navPresets" style="margin-top:6px">Preset FastFlag</button><button class="navbtn" id="navOpt" style="margin-top:6px">Optimizer</button><button class="navbtn" id="navSrv" style="margin-top:6px">Server Finder</button><button class="navbtn" id="navTop" style="margin-top:6px">Most played</button><button class="navbtn" id="navCur" style="margin-top:6px">Cursors &amp; Sounds</button><button class="navbtn" id="navShare" style="margin-top:6px">Share Preset</button><button class="navbtn" id="navAuto" style="margin-top:6px">Auto Server</button><button class="navbtn" id="navNet" style="margin-top:6px">Speed Test</button><button class="navbtn" id="navMusic" style="margin-top:6px">Music</button><button class="navbtn" id="navSet" style="margin-top:6px">Settings</button><button class="navbtn" id="navCode" style="margin-top:6px">Open Source</button></div><div id="status"><div class="stt">Status</div>
       <div class="st"><span><i class="dot" id="dRb"></i>Roblox</span><b id="vRb">-</b></div>
       <div class="st"><span><i class="dot" id="dRun"></i>Game</span><b id="vRun">-</b></div>
       <div class="st"><span><i class="dot" id="dFl"></i>Flags</span><b id="vFl">-</b></div></div>
@@ -402,6 +403,9 @@ input[type=range]{transition:filter .3s}input[type=range]:hover{filter:brightnes
       <div class="note">Flags are read when Roblox starts, so restart Roblox if it is open.</div>
     </section>
     <section id="topView" hidden style="flex:1;padding:70px 30px 30px;overflow:auto"><h2>Most played</h2><div id="topList"></div></section>
+    <section id="curView" hidden style="flex:1;padding:70px 30px 30px;overflow:auto"><h2>Cursors &amp; Sounds</h2><div class="card"><p>Close Roblox first.</p><p>Cursor</p><button class="btn pri" id="cPink" style="margin:4px">Pink dot</button><button class="btn pri" id="cWhite" style="margin:4px">White dot</button><button class="btn pri" id="cCyan" style="margin:4px">Cyan dot</button><button class="btn pri" id="cFile" style="margin:4px">My PNG</button><button class="btn pri" id="cReset" style="margin:4px">Original</button><p>Death sound</p><button class="btn pri" id="sFile" style="margin:4px">My OGG</button><button class="btn pri" id="sReset" style="margin:4px">Original</button><p id="curMsg"></p></div></section>
+    <section id="shareView" hidden style="flex:1;padding:70px 30px 30px;overflow:auto"><h2>Share Preset</h2><div class="card"><p>Copy your FastFlags as a code, or paste a friend’s code.</p><textarea id="shCode" rows="6" style="width:100%"></textarea><br><button class="btn pri" id="shMake" style="margin:4px">Create code</button><button class="btn pri" id="shLoad" style="margin:4px">Load code</button><p id="shMsg"></p></div></section>
+    <section id="autoView" hidden style="flex:1;padding:70px 30px 30px;overflow:auto"><h2>Auto Server</h2><div class="card"><p>When you start a game from <b>Most played</b>, Blossom joins the public server with the lowest ping Roblox lists and tells you at the top right. That ping is the server’s average, not a test of your line.</p><button class="btn pri" id="auBtn" style="margin:4px">...</button></div></section>
     <section id="codeView" hidden style="flex:1;padding:70px 30px 30px;overflow:auto"><h2>Open Source</h2><div class="card"><p>The code is public: you can check what Blossom does.</p><div class="row"><button class="btn pri" data-source>View code on GitHub</button></div></div></section>
     <section id="srvView" hidden>
       <h2>Server Finder</h2>
@@ -893,7 +897,7 @@ if (MODE === "client") {
   const $ = id => document.getElementById(id), api = window.blossom && window.blossom.flags;
   const say = (msg, cls) => { const e = $("flagStatus"); e.textContent = msg || ""; e.className = cls || ""; if (msg && (cls === "ok" || cls === "err")) toast(msg, cls); };
   let loaded = false;
-  const VIEWS = { code: ["codeView", "navCode"], top: ["topView", "navTop"], flags: ["flagsView", "navFlags"], presets: ["presetView", "navPresets"], opt: ["optView", "navOpt"], srv: ["srvView", "navSrv"], home: ["homeView", "navHome"], net: ["netView", "navNet"], music: ["musicView", "navMusic"], set: ["setView", "navSet"] };
+  const VIEWS = { cur: ["curView", "navCur"], share: ["shareView", "navShare"], auto: ["autoView", "navAuto"], code: ["codeView", "navCode"], top: ["topView", "navTop"], flags: ["flagsView", "navFlags"], presets: ["presetView", "navPresets"], opt: ["optView", "navOpt"], srv: ["srvView", "navSrv"], home: ["homeView", "navHome"], net: ["netView", "navNet"], music: ["musicView", "navMusic"], set: ["setView", "navSet"] };
   const show = v => { $("empty").hidden = true; for (const k in VIEWS) { $(VIEWS[k][0]).hidden = k !== v; $(VIEWS[k][1]).classList.toggle("on", k === v); } moveInd(); };
   const openFlags = async () => {
     show("flags");
@@ -1096,11 +1100,21 @@ if (MODE === "client") {
     $("navOpt").addEventListener("click", () => window.blossom.settings.load().then(s => paintMode(s.cfg.gameMode)));
     $("gMode").onclick = async () => { const on = !$("gMode").dataset.on; await window.blossom.settings.save({ gameMode: on }); paintMode(on); };
   }
+  for (const n of ["cur", "share", "auto"]) $("nav" + n[0].toUpperCase() + n.slice(1)).onclick = () => show(n);
+  for (const [id, k, w] of [["cPink","cursor","pink"],["cWhite","cursor","white"],["cCyan","cursor","cyan"],["cFile","cursor","file"],["cReset","cursor",null],["sFile","sound","file"],["sReset","sound",null]])
+    $(id).onclick = async () => { const r = await window.blossom.extra(k, w); $("curMsg").textContent = r.ok ? "Done. Restart Roblox." : r.error; };
+  $("shMake").onclick = async () => { const t = $("flagText").value.trim(); if (!t) return $("shMsg").textContent = "The FastFlag box is empty.";
+    $("shCode").value = "BLOSSOM:" + btoa(unescape(encodeURIComponent(t))); $("shCode").select(); document.execCommand("copy"); $("shMsg").textContent = "Copied."; };
+  $("shLoad").onclick = () => { try { const t = decodeURIComponent(escape(atob($("shCode").value.trim().replace(/^BLOSSOM:/, "")))); JSON.parse(t);
+    $("flagText").value = t; $("flagText").dispatchEvent(new Event("input")); $("shMsg").textContent = "Loaded in FastFlag. Check it, then press Apply."; } catch (e) { $("shMsg").textContent = "Invalid code."; } };
+  const auPaint = on => { $("auBtn").textContent = on ? "Auto Server: ON" : "Auto Server: OFF"; $("auBtn").dataset.on = on ? "1" : ""; };
+  $("navAuto").addEventListener("click", () => window.blossom.settings.load().then(s => auPaint(s.cfg.autoServer)));
+  $("auBtn").onclick = async () => { const on = !$("auBtn").dataset.on; await window.blossom.settings.save({ autoServer: on }); auPaint(on); };
   const top = window.blossom && window.blossom.top;
   const paintTop = list => { const box = $("topList"); box.textContent = "";
     if (!list.length) { const p = document.createElement("p"); p.textContent = "Nothing yet. Your games appear here after you play."; box.append(p); return; }
     for (const g of list.slice(0, 4)) { const row = document.createElement("div"), d = document.createElement("div"), t = document.createElement("b"), m = document.createElement("span"), b = document.createElement("button");
-      row.className = "srow"; t.textContent = g.name; m.className = "m"; m.textContent = "Joined " + g.n + (g.n === 1 ? " time" : " times"); d.append(t, m);
+      row.className = "srow"; t.textContent = g.name; m.className = "m"; m.textContent = Math.floor(g.ms / 3600000) + " h " + Math.floor(g.ms / 60000) % 60 + " min · joined " + g.n + "×"; d.append(t, m);
       b.className = "btn pri"; b.textContent = "Play"; b.onclick = async () => { const r = await top.play(g.id); toast(r.ok ? "Opening " + g.name + "..." : r.error, r.ok ? "ok" : "err"); }; row.append(d, b); box.append(row); } };
   const loadTop = () => top && top.list().then(paintTop).catch(() => {});
   paintTop([]); loadTop(); $("navTop").onclick = () => { show("top"); loadTop(); }; setInterval(() => { if (!document.hidden) loadTop(); }, 30000);
@@ -1189,7 +1203,7 @@ if (MODE === "client") {
 
   // =================== Rifiniture: icone, indicatore, onde, notifiche, numeri, parallasse ===================
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ICONS = { navCode: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>', navTop: '<path d="M5 21V11M12 21V4M19 21v-7"/>', navHome: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  const ICONS = { navCur: '<path d="M5 3l14 8-6 2-3 6z"/>', navShare: '<path d="M12 3v12M7 8l5-5 5 5M5 14v7h14v-7"/>', navAuto: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>', navCode: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>', navTop: '<path d="M5 21V11M12 21V4M19 21v-7"/>', navHome: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
     navFlags: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
     navPresets: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
     navOpt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',

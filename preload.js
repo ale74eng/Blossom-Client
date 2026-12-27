@@ -36,6 +36,7 @@ contextBridge.exposeInMainWorld("blossom", {
   sys: { info: () => ipcRenderer.invoke("sys-info") },
   games: (op, g) => ipcRenderer.invoke("games", op, g),
   top: { list: () => ipcRenderer.invoke("top-games"), play: id => ipcRenderer.invoke("top-play", id) },
+  extra: (k, w) => ipcRenderer.invoke("extra", k, w),
   source: () => ipcRenderer.invoke("open-source"),
   servers: {
     find: (q, sort) => ipcRenderer.invoke("srv-find", q, sort),

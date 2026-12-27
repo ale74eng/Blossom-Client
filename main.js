@@ -6,6 +6,7 @@ const { app, BrowserWindow, Menu, ipcMain, nativeTheme, shell, net, Tray, screen
 const path = require("path"), fs = require("fs"), os = require("os");
 const { spawn } = require("child_process");
 const flags = require("./flags");
+const extras = require("./extras");
 const rbx = require("./roblox");
 const nettest = require("./nettest");
 const { Media } = require("./media");
@@ -206,7 +207,8 @@ app.whenReady().then(async () => {
       let recent = 0; list = list.filter(x => x.fav || ++recent <= 8);
       try { fs.mkdirSync(path.dirname(gamesFile), { recursive: true }); fs.writeFileSync(gamesFile, JSON.stringify(list), "utf8"); } catch (x) {}
     }
-    return list.sort((a, b) => b.fav - a.fav);
+    const time = x => (stats.games[x.id] && stats.games[x.id].ms) || 0;
+    return list.sort((a, b) => b.fav - a.fav || time(b) - time(a));
   });
   // Most played: legge i log di Roblox e conta le partite (parte vuota)
   const statsFile = path.join(path.dirname(flagsFile), "played.json"), logDir = path.join(local || "", "Roblox", "logs");
@@ -214,8 +216,9 @@ app.whenReady().then(async () => {
   try { stats = Object.assign(stats, JSON.parse(fs.readFileSync(statsFile, "utf8"))); } catch (e) {}
   const saveStats = () => { try { fs.mkdirSync(path.dirname(statsFile), { recursive: true }); fs.writeFileSync(statsFile, JSON.stringify(stats), "utf8"); } catch (e) {} };
   saveStats();
-  const offsets = {};
-  const topGames = () => Object.entries(stats.games).map(([id, g]) => ({ id, name: g.name || "Place " + id, n: g.n })).sort((a, b) => b.n - a.n).slice(0, 4);
+  const offsets = {}, open = {};
+  let placed = 0;
+  const topGames = () => Object.entries(stats.games).map(([id, g]) => ({ id, name: g.name || "Place " + id, n: g.n, ms: g.ms || 0 })).sort((a, b) => b.ms - a.ms || b.n - a.n).slice(0, 4);
   let scanning = false;
   const scanLogs = async () => {
     if (scanning) return; scanning = true;
@@ -229,10 +232,19 @@ app.whenReady().then(async () => {
         const buf = Buffer.alloc(Math.min(st.size - from, 4 * 1048576)), fd = fs.openSync(file, "r");
         try { fs.readSync(fd, buf, 0, buf.length, from); } finally { fs.closeSync(fd); }
         const end = buf.lastIndexOf(10) + 1; offsets[file] = from + (end || buf.length);
-        for (const m of buf.toString("utf8", 0, end).matchAll(/Joining game '([0-9a-f-]+)' place (\d+)/g)) {
-          if (stats.seen.includes(m[1])) continue;
-          stats.seen = [...stats.seen, m[1]].slice(-500);
-          (stats.games[m[2]] = stats.games[m[2]] || { n: 0, name: "" }).n++; changed = true;
+        for (const line of buf.toString("utf8", 0, end).split("\n")) {
+          const at = Date.parse(line.slice(0, 24)), j = line.match(/Joining game '([0-9a-f-]+)' place (\d+)/);
+          const leave = () => { const o = open[file]; delete open[file];
+            if (o && at > o.at && stats.games[o.place]) { stats.games[o.place].ms = (stats.games[o.place].ms || 0) + at - o.at; changed = true; } };
+          if (j) {
+            leave(); open[file] = { place: j[2], at };
+            if (!stats.seen.includes(j[1])) {
+              stats.seen = [...stats.seen, j[1]].slice(-500);
+              (stats.games[j[2]] = stats.games[j[2]] || { n: 0, name: "" }).n++; changed = true;
+              if (Date.now() - at < 30000 && Date.now() - placed > 60000 && store.readCfg().autoServer === true)
+                overlay("Blossom Client: for a lower-ping server, start your game from Most played.");
+            } else stats.games[j[2]] && (open[file] = null);   // gia' contata
+          } else if (/Client:Disconnect|leaveUGCGameInternal/.test(line)) leave();
         }
       }
     } catch (e) {}
@@ -247,12 +259,36 @@ app.whenReady().then(async () => {
       try {
         const best = (await rbx.findServers(getJSON, String(id), "ping")).find(s => s.ping !== null);
         const url = best && rbx.joinUrl(String(id), best.id);
-        if (url) { await shell.openExternal(url); overlay("Blossom Client put you in the lowest-ping server (" + Math.round(best.ping) + " ms) to reduce lag."); gameHide(); return { ok: true }; }
+        if (url) { placed = Date.now(); await shell.openExternal(url); overlay("Blossom Client picked the server with the lowest listed ping (" + Math.round(best.ping) + " ms)."); gameHide(); return { ok: true }; }
       } catch (x) {}                                                          // se non riesce, avvio normale
     }
     try { await shell.openExternal("roblox://experiences/start?placeId=" + id); gameHide(); return { ok: true }; } catch (x) { return { ok: false, error: "Could not open Roblox. Open it once and log in." }; }
   });
-  setInterval(scanLogs, 30000);
+  setInterval(scanLogs, 5000);
+  const extraFile = path.join(path.dirname(flagsFile), "extras.json");
+  let chosen = {}; try { chosen = JSON.parse(fs.readFileSync(extraFile, "utf8")); } catch (e) {}
+  const applyExtra = (kind, src) => extras.put(flags.targets(local), kind === "cursor" ? extras.CUR : extras.SND, src);
+  for (const k of ["cursor", "sound"]) if (chosen[k]) try { applyExtra(k, chosen[k]); } catch (e) {}   // dopo un update di Roblox
+  ipcMain.handle("extra", async (e, kind, what) => {
+    if (!["cursor", "sound"].includes(kind)) return { ok: false, error: "Invalid." };
+    try {
+      let src = null;
+      if (["pink", "white", "cyan"].includes(what) && kind === "cursor") src = path.join(__dirname, "cur_" + what + ".png");
+      else if (what === "file") {
+        const r = await require("electron").dialog.showOpenDialog({ properties: ["openFile"], filters: [{ name: kind, extensions: [kind === "cursor" ? "png" : "ogg"] }] });
+        if (r.canceled) return { ok: false, error: "Cancelled." };
+        src = r.filePaths[0];
+        if (fs.statSync(src).size > 2e6) return { ok: false, error: "File too large (max 2 MB)." };
+      }
+      if (src) {                                        // copia al sicuro, anche se l'originale viene spostato
+        const keep = path.join(path.dirname(extraFile), "my_" + kind);
+        fs.mkdirSync(path.dirname(keep), { recursive: true }); fs.writeFileSync(keep, fs.readFileSync(src)); src = keep;
+      }
+      if (!applyExtra(kind, src) && src) return { ok: false, error: "Roblox files not found." };
+      chosen[kind] = src; fs.writeFileSync(extraFile, JSON.stringify(chosen));
+      return { ok: true };
+    } catch (x) { return { ok: false, error: "Could not change the file. Close Roblox and retry." }; }
+  });
   ipcMain.handle("open-source", () => shell.openExternal("https://github.com/ale74eng/Blossom-Client"));
   const overlay = text => {                                    // avviso in alto a destra, sopra al gioco
     try {
