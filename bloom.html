@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000;overflow:hidden"><canvas id="c"></canvas><script>
+const c=document.getElementById("c"),g=c.getContext("2d"),NT=420,NU=22,PI=Math.PI,V=[];
+let W,H;const size=()=>{W=c.width=innerWidth;H=c.height=innerHeight};size();onresize=size;
+for(let i=0;i<=NT;i++){const th=-2*PI+Math.pow(i/NT,1.15)*17*PI,phi=PI/2*Math.exp(-th/(8*PI)),m=((3.6*th)%(2*PI)+2*PI)%(2*PI),x=1-.5*Math.pow(1.25*Math.pow(1-m/PI,2)-.25,2);
+ for(let j=0;j<=NU;j++){const u=j/NU,y=1.95653*u*u*Math.pow(1.27689*u-1,2)*Math.sin(phi),r=x*(u*Math.sin(phi)+y*Math.cos(phi));
+  V.push([r*Math.sin(th),r*Math.cos(th),x*(u*Math.cos(phi)-y*Math.sin(phi))-.2,i/NT,u])}}
+const t0=performance.now(),END=6000,done=()=>{if(!done.x){done.x=1;parent.postMessage("intro-done","*")}};onmousedown=done;
+function frame(now){const t=now-t0,k=Math.min(1,t/3800),e=1-Math.pow(1-k,3),a=t*.00035,tl=.72,S=Math.min(W,H)*(.2+.2*e);
+ const P=V.map(v=>{const open=.35+.65*e,X=v[0]*open,Y=v[1]*open,Z=v[2]*(1.5-.5*e),x=X*Math.cos(a)-Y*Math.sin(a),y=X*Math.sin(a)+Y*Math.cos(a);
+  return[x,y*Math.cos(tl)-Z*Math.sin(tl),Z*Math.cos(tl)+y*Math.sin(tl),v[3],v[4]]});
+ const Q=[],min=(1-e)*.55;
+ for(let i=0;i<NT;i++){if(i/NT<min)continue;for(let j=0;j<NU;j++){const n=i*(NU+1)+j,A=P[n],B=P[n+NU+1],C=P[n+NU+2],D=P[n+1];Q.push([(A[1]+C[1])/2,A,B,C,D])}}
+ Q.sort((p,q)=>q[0]-p[0]);g.clearRect(0,0,W,H);
+ for(const[,A,B,C,D]of Q){const ux=C[0]-A[0],uy=C[1]-A[1],uz=C[2]-A[2],vx=D[0]-B[0],vy=D[1]-B[1],vz=D[2]-B[2];
+  let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;
+  const lit=Math.abs(nx*-.35+ny*-.6+nz*.72)/l,edge=Math.pow(A[4],5),L=12+lit*30+A[4]*16+edge*16-(1-A[3])*6;
+  g.fillStyle=g.strokeStyle=`hsl(${338+edge*6},${78-lit*8}%,${L}%)`;g.beginPath();
+  [A,B,C,D].forEach((p,n)=>g[n?"lineTo":"moveTo"](W/2+p[0]*S,H*.42-p[2]*S));g.closePath();g.fill();g.lineWidth=.7;g.stroke()}
+ if(t>END)done();else requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>

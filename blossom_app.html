@@ -304,7 +304,7 @@ input[type=range]{transition:filter .3s}input[type=range]:hover{filter:brightnes
 .btn.pri{background:linear-gradient(135deg,rgb(var(--ar)),rgba(var(--ar),.72));text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .navbtn.on{font-weight:700}
 .hideme{display:none!important}
-#bloomText{position:fixed;left:0;right:0;bottom:8%;z-index:1001;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;color:#fff;text-align:center;text-shadow:0 2px 14px #000,0 0 6px #000;transition:opacity .7s;animation:bloomIn 1.2s .5s both}
+#bloomText{font-family:"Segoe UI",sans-serif;position:fixed;left:0;right:0;bottom:8%;z-index:1001;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;color:#fff;text-align:center;text-shadow:0 2px 14px #000,0 0 6px #000;transition:opacity .7s;animation:bloomIn 1.2s .5s both}
 #bloomText b{font-size:38px}#bloomText span{font-size:15px;color:rgb(var(--lr))}
 #bloomText.out{opacity:0;animation:none}
 @keyframes bloomIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -1292,7 +1292,7 @@ if (MODE === "client") {
   $("navHome").onclick = () => show("home");
   if (cfg.intro !== false) {                          // la rosa sboccia sopra il client, poi sfuma nella Home
     const hi = document.createElement("iframe"); hi.id = "bloom";
-    hi.src = "blossom_app.html#" + encodeURIComponent(JSON.stringify(Object.assign({}, cfg, { mode: "intro" })));
+    hi.src = "bloom.html";
     const tx = document.createElement("div"), a = document.createElement("b"), c = document.createElement("span"); tx.id = "bloomText";
     a.textContent = "Blossom Client"; c.textContent = "No password. No cookies. Code you can read."; tx.append(a, c); document.body.append(tx);
     const done = () => { hi.classList.add("out"); tx.classList.add("out"); setTimeout(() => { hi.remove(); tx.remove(); }, 800); };
