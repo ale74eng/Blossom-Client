@@ -3,7 +3,7 @@
 const fs = require("fs"), path = require("path");
 
 const PALETTES = ["Rosa", "Rosso", "Viola", "Azzurro", "Verde", "Oro", "Bianco"];
-const DEFAULTS = { palette: "Rosa", message: "let it bloom", spin: 0.6, glow: true, sparkles: true, intro: true, welcome: true, autoFlags: true, background: false, discord: false, discordMusic: false, discordId: "", autoUpdate: true, updateSource: "" };
+const DEFAULTS = { palette: "Rosa", message: "let it bloom", spin: 0.6, glow: true, sparkles: true, intro: true, welcome: true, autoFlags: true, gameMode: false, background: false, discord: false, discordMusic: false, discordId: "", autoUpdate: true, updateSource: "" };
 const PY_KEYS = ["palette", "message", "spin", "glow", "sparkles", "intro"];
 
 // accetta solo chiavi e valori previsti
@@ -13,7 +13,7 @@ function clean(p) {
   if (PALETTES.includes(p.palette)) o.palette = p.palette;
   if (typeof p.message === "string") o.message = p.message.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 40) || DEFAULTS.message;
   if (typeof p.spin === "number" && isFinite(p.spin)) o.spin = Math.min(2, Math.max(0, Math.round(p.spin * 100) / 100));
-  for (const k of ["glow", "sparkles", "intro", "welcome", "autoFlags", "background", "discord", "discordMusic", "autoUpdate"]) if (typeof p[k] === "boolean") o[k] = p[k];
+  for (const k of ["glow", "sparkles", "intro", "welcome", "autoFlags", "gameMode", "background", "discord", "discordMusic", "autoUpdate"]) if (typeof p[k] === "boolean") o[k] = p[k];
   if (typeof p.discordId === "string" && (p.discordId.trim() === "" || /^\d{15,25}$/.test(p.discordId.trim()))) o.discordId = p.discordId.trim();
   if (typeof p.updateSource === "string" && p.updateSource.length <= 300 && require("./updater").validUserSource(p.updateSource)) o.updateSource = p.updateSource.trim();
   return o;

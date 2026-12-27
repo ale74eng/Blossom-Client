@@ -193,10 +193,25 @@ app.whenReady().then(async () => {
       return { ok: false, error: "Could not reach Roblox. Check your internet." };
     }
   });
+  const gameHide = () => { if (store.readCfg().gameMode === true) setTimeout(() => { makeTray(); if (tray && !win.isDestroyed()) win.hide(); }, 1500); };
+  // giochi preferiti e recenti del Server Finder
+  const gamesFile = path.join(path.dirname(flagsFile), "games.json");
+  ipcMain.handle("games", (e, op, g) => {
+    let list = []; try { list = JSON.parse(fs.readFileSync(gamesFile, "utf8")).filter(x => x && /^\d+$/.test(x.id)); } catch (x) {}
+    const id = String((g && g.id) || "");
+    if (/^\d+$/.test(id)) {
+      const old = list.find(x => x.id === id);
+      const item = { id, name: String(g.name || (old && old.name) || "Place " + id).slice(0, 80), fav: op === "fav" ? !(old && old.fav) : !!(old && old.fav) };
+      if (op === "fav" && old) Object.assign(old, item); else list = [item, ...list.filter(x => x.id !== id)];
+      let recent = 0; list = list.filter(x => x.fav || ++recent <= 8);
+      try { fs.mkdirSync(path.dirname(gamesFile), { recursive: true }); fs.writeFileSync(gamesFile, JSON.stringify(list), "utf8"); } catch (x) {}
+    }
+    return list.sort((a, b) => b.fav - a.fav);
+  });
   ipcMain.handle("srv-join", async (e, placeId, serverId) => {
     const url = rbx.joinUrl(placeId, serverId);
     if (!url) return { ok: false, error: "Invalid server." };
-    try { await shell.openExternal(url); return { ok: true }; } catch (err) { return { ok: false, error: "Could not open Roblox. Open it once and log in." }; }
+    try { await shell.openExternal(url); gameHide(); return { ok: true }; } catch (err) { return { ok: false, error: "Could not open Roblox. Open it once and log in." }; }
   });
 
   let runAt = 0, runP = null;                       // un solo tasklist ogni 8 s, condiviso
@@ -223,7 +238,7 @@ app.whenReady().then(async () => {
     if (!dirs.length) return { ok: false, error: "Roblox not found. Install Roblox first." };
     setVanilla(true);                                                             // il testo delle flag resta salvato
     try { for (const d of dirs) fs.rmSync(path.join(d, "ClientAppSettings.json"), { force: true }); } catch (e) { return { ok: false, error: "Could not remove the flags." }; }
-    return (await launchRoblox()) ? { ok: true } : { ok: false, error: "Roblox did not start. Open Roblox once and log in." };
+    return (await launchRoblox()) ? (gameHide(), { ok: true }) : { ok: false, error: "Roblox did not start. Open Roblox once and log in." };
   });
   // Input lag: solo impostazioni di Windows, tutte reversibili
   const ps = cmd => new Promise(res => require("child_process").execFile("powershell.exe", ["-NoProfile", "-Command", cmd], { windowsHide: true }, err => res(!err)));
@@ -241,6 +256,7 @@ app.whenReady().then(async () => {
     const r = flags.apply(text, local); if (!r.ok) return r;
     save(text);
     if (!(await launchRoblox())) return { ok: false, error: "Flags applied, but Roblox did not start. Open Roblox once and log in." };
+    gameHide();
     return Object.assign(r, { launched: true });
   });
   const win = openWin("client", cfg, () => app.quit());

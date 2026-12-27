@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld("blossom", {
     onProgress: cb => ipcRenderer.on("net-progress", (e, d) => cb(d)),
   },
   sys: { info: () => ipcRenderer.invoke("sys-info") },
+  games: (op, g) => ipcRenderer.invoke("games", op, g),
   servers: {
     find: (q, sort) => ipcRenderer.invoke("srv-find", q, sort),
     join: (placeId, id) => ipcRenderer.invoke("srv-join", placeId, id),
