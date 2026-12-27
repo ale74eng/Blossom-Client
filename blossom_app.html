@@ -318,6 +318,7 @@ body.idle *,body.idle *::before,body.idle *::after{animation-play-state:paused!i
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #side,#main{background:rgba(9,4,9,.94)!important}
 #homeView button,#homeView [class*=tile]{background-color:#0f080e}
+#navTop,#navCur,#navAuto{display:none!important}
 </style>
 </head>
 <body>
@@ -1306,6 +1307,7 @@ if (MODE === "client") {
   }
   document.querySelectorAll("[data-source]").forEach(b => b.onclick = () => window.blossom && window.blossom.source());
   const w = $("sWel"); (w.closest(".row,.opt,.set") || w.parentElement).classList.add("hideme");
+  const as = $("aSrv"); if (as) (as.closest(".set,.card") || as).classList.add("hideme");
   show("home");
 }
 if (MODE === "menu") {

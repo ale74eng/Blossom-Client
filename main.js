@@ -194,88 +194,11 @@ app.whenReady().then(async () => {
       let recent = 0; list = list.filter(x => x.fav || ++recent <= 8);
       try { fs.mkdirSync(path.dirname(gamesFile), { recursive: true }); fs.writeFileSync(gamesFile, JSON.stringify(list), "utf8"); } catch (x) {}
     }
-    const time = x => (stats.games[x.id] && stats.games[x.id].ms) || 0;
-    return list.sort((a, b) => b.fav - a.fav || time(b) - time(a));
+    return list.sort((a, b) => b.fav - a.fav);
   });
-  // Most played: legge i log di Roblox e conta le partite (parte vuota)
-  const statsFile = path.join(path.dirname(flagsFile), "played.json"), logDir = path.join(local || "", "Roblox", "logs");
-  let stats = { since: Date.now(), games: {}, seen: [] };
-  try { stats = Object.assign(stats, JSON.parse(fs.readFileSync(statsFile, "utf8"))); } catch (e) {}
-  const saveStats = () => { try { fs.mkdirSync(path.dirname(statsFile), { recursive: true }); fs.writeFileSync(statsFile, JSON.stringify(stats), "utf8"); } catch (e) {} };
-  saveStats();
-  const offsets = {}, open = {};
-  let placed = 0;
-  const topGames = () => Object.entries(stats.games).map(([id, g]) => ({ id, name: g.name || "Place " + id, n: g.n, ms: g.ms || 0 })).sort((a, b) => b.ms - a.ms || b.n - a.n).slice(0, 4);
-  let scanning = false;
-  const scanLogs = async () => {
-    if (scanning) return; scanning = true;
-    let changed = false;
-    try {
-      for (const f of fs.readdirSync(logDir)) {
-        if (!f.endsWith(".log")) continue;
-        const file = path.join(logDir, f), st = fs.statSync(file);
-        let from = offsets[file] || 0;
-        if (st.mtimeMs < stats.since || st.size <= from) continue;
-        const buf = Buffer.alloc(Math.min(st.size - from, 4 * 1048576)), fd = fs.openSync(file, "r");
-        try { fs.readSync(fd, buf, 0, buf.length, from); } finally { fs.closeSync(fd); }
-        const end = buf.lastIndexOf(10) + 1; offsets[file] = from + (end || buf.length);
-        for (const line of buf.toString("utf8", 0, end).split("\n")) {
-          const at = Date.parse(line.slice(0, 24)), j = line.match(/Joining game '([0-9a-f-]+)' place (\d+)/);
-          const leave = () => { const o = open[file]; delete open[file];
-            if (o && at > o.at && stats.games[o.place]) { stats.games[o.place].ms = (stats.games[o.place].ms || 0) + at - o.at; changed = true; } };
-          if (j) {
-            leave(); open[file] = { place: j[2], at };
-            if (!stats.seen.includes(j[1])) {
-              stats.seen = [...stats.seen, j[1]].slice(-500);
-              (stats.games[j[2]] = stats.games[j[2]] || { n: 0, name: "" }).n++; changed = true;
-              if (Date.now() - at < 30000 && Date.now() - placed > 60000 && store.readCfg().autoServer === true)
-                overlay("Blossom Client: for a lower-ping server, start your game from Most played.");
-            } else stats.games[j[2]] && (open[file] = null);   // gia' contata
-          } else if (/Client:Disconnect|leaveUGCGameInternal/.test(line)) leave();
-        }
-      }
-    } catch (e) {}
-    for (const g of topGames()) if (!stats.games[g.id].name) { try { const n = await rbx.gameName(getJSON, g.id); if (n) { stats.games[g.id].name = String(n).slice(0, 80); changed = true; } } catch (e) {} }
-    if (changed) saveStats();
-    scanning = false;
-  };
-  ipcMain.handle("top-games", async () => { await scanLogs(); return topGames(); });
-  ipcMain.handle("top-play", async (e, id) => {
-    if (!/^\d+$/.test(String(id))) return { ok: false, error: "Invalid game." };
-    if (store.readCfg().autoServer === true) {
-      try {
-        const best = (await rbx.findServers(getJSON, String(id), "ping")).find(s => s.ping !== null);
-        const url = best && rbx.joinUrl(String(id), best.id);
-        if (url) { placed = Date.now(); await shell.openExternal(url); overlay("Blossom Client picked the server with the lowest listed ping (" + Math.round(best.ping) + " ms)."); gameHide(); return { ok: true }; }
-      } catch (x) {}                                                          // se non riesce, avvio normale
-    }
-    try { await shell.openExternal("roblox://experiences/start?placeId=" + id); gameHide(); return { ok: true }; } catch (x) { return { ok: false, error: "Could not open Roblox. Open it once and log in." }; }
-  });
-  setInterval(scanLogs, 5000);
-  const extraFile = path.join(path.dirname(flagsFile), "extras.json");
-  let chosen = {}; try { chosen = JSON.parse(fs.readFileSync(extraFile, "utf8")); } catch (e) {}
-  const applyExtra = (kind, src) => extras.put(flags.targets(local), kind === "cursor" ? extras.CUR : extras.SND, src);
-  for (const k of ["cursor", "sound"]) if (chosen[k]) try { applyExtra(k, chosen[k]); } catch (e) {}   // dopo un update di Roblox
-  ipcMain.handle("extra", async (e, kind, what) => {
-    if (!["cursor", "sound"].includes(kind)) return { ok: false, error: "Invalid." };
-    try {
-      let src = null;
-      if (["pink", "white", "cyan"].includes(what) && kind === "cursor") src = path.join(__dirname, "cur_" + what + ".png");
-      else if (what === "file") {
-        const r = await require("electron").dialog.showOpenDialog({ properties: ["openFile"], filters: [{ name: kind, extensions: [kind === "cursor" ? "png" : "ogg"] }] });
-        if (r.canceled) return { ok: false, error: "Cancelled." };
-        src = r.filePaths[0];
-        if (fs.statSync(src).size > 2e6) return { ok: false, error: "File too large (max 2 MB)." };
-      }
-      if (src) {                                        // copia al sicuro, anche se l'originale viene spostato
-        const keep = path.join(path.dirname(extraFile), "my_" + kind);
-        fs.mkdirSync(path.dirname(keep), { recursive: true }); fs.writeFileSync(keep, fs.readFileSync(src)); src = keep;
-      }
-      if (!applyExtra(kind, src) && src) return { ok: false, error: "Roblox files not found." };
-      chosen[kind] = src; fs.writeFileSync(extraFile, JSON.stringify(chosen));
-      return { ok: true };
-    } catch (x) { return { ok: false, error: "Could not change the file. Close Roblox and retry." }; }
-  });
+  // Regole Roblox (11/12/2026): niente lettura dei log, niente modifiche a cursori e suoni
+  try { fs.rmSync(path.join(path.dirname(flagsFile), "played.json"), { force: true }); } catch (e) {}
+  for (const rels of [extras.CUR, extras.SND]) try { extras.put(flags.targets(local), rels, null); } catch (e) {}   // rimette gli originali
   ipcMain.handle("open-source", () => shell.openExternal("https://github.com/ale74eng/Blossom-Client"));
   const overlay = text => {                                    // avviso in alto a destra, sopra al gioco
     try {
