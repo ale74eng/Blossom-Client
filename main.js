@@ -208,6 +208,62 @@ app.whenReady().then(async () => {
     }
     return list.sort((a, b) => b.fav - a.fav);
   });
+  // Most played: legge i log di Roblox e conta le partite (parte vuota)
+  const statsFile = path.join(path.dirname(flagsFile), "played.json"), logDir = path.join(local || "", "Roblox", "logs");
+  let stats = { since: Date.now(), games: {}, seen: [] };
+  try { stats = Object.assign(stats, JSON.parse(fs.readFileSync(statsFile, "utf8"))); } catch (e) {}
+  const saveStats = () => { try { fs.mkdirSync(path.dirname(statsFile), { recursive: true }); fs.writeFileSync(statsFile, JSON.stringify(stats), "utf8"); } catch (e) {} };
+  saveStats();
+  const offsets = {};
+  const topGames = () => Object.entries(stats.games).map(([id, g]) => ({ id, name: g.name || "Place " + id, n: g.n })).sort((a, b) => b.n - a.n).slice(0, 4);
+  let scanning = false;
+  const scanLogs = async () => {
+    if (scanning) return; scanning = true;
+    let changed = false;
+    try {
+      for (const f of fs.readdirSync(logDir)) {
+        if (!f.endsWith(".log")) continue;
+        const file = path.join(logDir, f), st = fs.statSync(file);
+        let from = offsets[file] || 0;
+        if (st.mtimeMs < stats.since || st.size <= from) continue;
+        const buf = Buffer.alloc(Math.min(st.size - from, 4 * 1048576)), fd = fs.openSync(file, "r");
+        try { fs.readSync(fd, buf, 0, buf.length, from); } finally { fs.closeSync(fd); }
+        const end = buf.lastIndexOf(10) + 1; offsets[file] = from + (end || buf.length);
+        for (const m of buf.toString("utf8", 0, end).matchAll(/Joining game '([0-9a-f-]+)' place (\d+)/g)) {
+          if (stats.seen.includes(m[1])) continue;
+          stats.seen = [...stats.seen, m[1]].slice(-500);
+          (stats.games[m[2]] = stats.games[m[2]] || { n: 0, name: "" }).n++; changed = true;
+        }
+      }
+    } catch (e) {}
+    for (const g of topGames()) if (!stats.games[g.id].name) { try { const n = await rbx.gameName(getJSON, g.id); if (n) { stats.games[g.id].name = String(n).slice(0, 80); changed = true; } } catch (e) {} }
+    if (changed) saveStats();
+    scanning = false;
+  };
+  ipcMain.handle("top-games", async () => { await scanLogs(); return topGames(); });
+  ipcMain.handle("top-play", async (e, id) => {
+    if (!/^\d+$/.test(String(id))) return { ok: false, error: "Invalid game." };
+    if (store.readCfg().autoServer === true) {
+      try {
+        const best = (await rbx.findServers(getJSON, String(id), "ping")).find(s => s.ping !== null);
+        const url = best && rbx.joinUrl(String(id), best.id);
+        if (url) { await shell.openExternal(url); overlay("Blossom Client put you in the lowest-ping server (" + Math.round(best.ping) + " ms) to reduce lag."); gameHide(); return { ok: true }; }
+      } catch (x) {}                                                          // se non riesce, avvio normale
+    }
+    try { await shell.openExternal("roblox://experiences/start?placeId=" + id); gameHide(); return { ok: true }; } catch (x) { return { ok: false, error: "Could not open Roblox. Open it once and log in." }; }
+  });
+  setInterval(scanLogs, 30000);
+  ipcMain.handle("open-source", () => shell.openExternal("https://github.com/ale74eng/Blossom-Client"));
+  const overlay = text => {                                    // avviso in alto a destra, sopra al gioco
+    try {
+      const wa = screen.getPrimaryDisplay().workArea;
+      const o = new BrowserWindow({ width: 360, height: 90, x: wa.x + wa.width - 376, y: wa.y + 16, frame: false, transparent: true, resizable: false, focusable: false, skipTaskbar: true, alwaysOnTop: true, show: false });
+      o.setAlwaysOnTop(true, "screen-saver"); o.setIgnoreMouseEvents(true);
+      o.loadURL("data:text/html;charset=utf-8," + encodeURIComponent('<body style="margin:0;overflow:hidden"><div style="padding:14px 16px;border-radius:14px;background:#14060d;border:1px solid #ff8ac0;color:#fff;font:600 13px/1.45 Segoe UI,sans-serif">' + text + '</div>'));
+      o.once("ready-to-show", () => o.showInactive());
+      setTimeout(() => { if (!o.isDestroyed()) o.destroy(); }, 7000);
+    } catch (e) {}
+  };
   ipcMain.handle("srv-join", async (e, placeId, serverId) => {
     const url = rbx.joinUrl(placeId, serverId);
     if (!url) return { ok: false, error: "Invalid server." };

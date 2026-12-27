@@ -280,13 +280,22 @@ input[type=range]{transition:filter .3s}input[type=range]:hover{filter:brightnes
 #main>section:not([hidden]){animation-duration:.24s}
 #main>section:not([hidden])>*{animation-duration:.28s;animation-delay:calc(var(--i,0)*25ms)}
 .hcard{animation-duration:.3s;animation-delay:calc(var(--i,0)*25ms)}
+#side{overflow-y:auto;overflow-x:hidden}.navbtn{margin-top:2px!important;padding:8px 12px}
+#top{margin:10px 0}.tg{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:5px 8px;color:rgba(246,220,233,.85);font:12.5px "Segoe UI",sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg:hover{background:rgba(var(--lr),.1)}#topList p{margin:0;font-size:11.5px;line-height:1.4;color:rgba(246,220,233,.45)}
+@media (max-height:700px){#status .stt{display:none}#side{padding-top:14px;padding-bottom:10px}}
+#hi{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(8,2,6,.94);color:#fff;font-family:"Segoe UI",sans-serif;text-align:center;cursor:pointer;animation:hiOut .5s ease 3.2s forwards}
+#hi b{font-size:54px;letter-spacing:-1.5px;animation:rise .7s ease both}#hi span{font-size:17px;color:rgb(var(--lr));animation:rise .7s ease .35s both}
+@keyframes hiOut{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+#side .navbtn{margin-top:4px!important;padding-top:8px;padding-bottom:8px}
+#topList .srow{display:flex;justify-content:space-between;align-items:center}#topList .srow div{display:flex;flex-direction:column}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="app">
-  <aside class="panel" id="side"><div class="brand">Blossom Client</div><div class="nav" id="nav"><button class="navbtn" id="navHome">Home</button><button class="navbtn" id="navFlags" style="margin-top:6px">FastFlag</button><button class="navbtn" id="navPresets" style="margin-top:6px">Preset FastFlag</button><button class="navbtn" id="navOpt" style="margin-top:6px">Optimizer</button><button class="navbtn" id="navSrv" style="margin-top:6px">Server Finder</button><button class="navbtn" id="navNet" style="margin-top:6px">Speed Test</button><button class="navbtn" id="navMusic" style="margin-top:6px">Music</button><button class="navbtn" id="navSet" style="margin-top:6px">Settings</button></div><div id="status"><div class="stt">Status</div>
+  <aside class="panel" id="side"><div class="brand">Blossom Client</div><div class="nav" id="nav"><button class="navbtn" id="navHome">Home</button><button class="navbtn" id="navFlags" style="margin-top:6px">FastFlag</button><button class="navbtn" id="navPresets" style="margin-top:6px">Preset FastFlag</button><button class="navbtn" id="navOpt" style="margin-top:6px">Optimizer</button><button class="navbtn" id="navSrv" style="margin-top:6px">Server Finder</button><button class="navbtn" id="navTop" style="margin-top:6px">Most played</button><button class="navbtn" id="navNet" style="margin-top:6px">Speed Test</button><button class="navbtn" id="navMusic" style="margin-top:6px">Music</button><button class="navbtn" id="navSet" style="margin-top:6px">Settings</button><button class="navbtn" id="navCode" style="margin-top:6px">Open Source</button></div><div id="status"><div class="stt">Status</div>
       <div class="st"><span><i class="dot" id="dRb"></i>Roblox</span><b id="vRb">-</b></div>
       <div class="st"><span><i class="dot" id="dRun"></i>Game</span><b id="vRun">-</b></div>
       <div class="st"><span><i class="dot" id="dFl"></i>Flags</span><b id="vFl">-</b></div></div>
@@ -315,6 +324,8 @@ input[type=range]{transition:filter .3s}input[type=range]:hover{filter:brightnes
     </section>
     <section id="setView" hidden>
       <h2>Settings</h2>
+      <div class="card"><h3>Best server</h3><p>When you press Play in Most played, join the server with the lowest ping reported by Roblox.</p><div class="row"><button class="btn" id="aSrv">Off</button></div></div>
+      <div class="card"><h3>Source code</h3><p>The code is public: you can check what Blossom does.</p><div class="row"><button class="btn pri" data-source>View code on GitHub</button></div></div>
       <div class="card"><h3>Appearance</h3>
         <div class="set"><div class="sl">Color theme<small>Changes the roses and the whole look.</small></div><div class="chips" id="sPal"></div></div>
         <div class="set"><div class="sl">Rose text<small>The words written inside the roses.</small></div><input class="inp" id="sMsg" maxlength="40" spellcheck="false" style="width:210px"></div>
@@ -390,6 +401,8 @@ input[type=range]{transition:filter .3s}input[type=range]:hover{filter:brightnes
         <div class="row"><button class="btn pri" id="oGo" disabled>Optimize for my PC</button><span id="oSt" style="font-size:12px;margin-left:6px"></span></div></div>
       <div class="note">Flags are read when Roblox starts, so restart Roblox if it is open.</div>
     </section>
+    <section id="topView" hidden style="flex:1;padding:70px 30px 30px;overflow:auto"><h2>Most played</h2><div id="topList"></div></section>
+    <section id="codeView" hidden style="flex:1;padding:70px 30px 30px;overflow:auto"><h2>Open Source</h2><div class="card"><p>The code is public: you can check what Blossom does.</p><div class="row"><button class="btn pri" data-source>View code on GitHub</button></div></div></section>
     <section id="srvView" hidden>
       <h2>Server Finder</h2>
       <div class="row"><input class="inp" id="sQ" placeholder="Game link or Place ID" spellcheck="false" style="flex:1">
@@ -880,7 +893,7 @@ if (MODE === "client") {
   const $ = id => document.getElementById(id), api = window.blossom && window.blossom.flags;
   const say = (msg, cls) => { const e = $("flagStatus"); e.textContent = msg || ""; e.className = cls || ""; if (msg && (cls === "ok" || cls === "err")) toast(msg, cls); };
   let loaded = false;
-  const VIEWS = { flags: ["flagsView", "navFlags"], presets: ["presetView", "navPresets"], opt: ["optView", "navOpt"], srv: ["srvView", "navSrv"], home: ["homeView", "navHome"], net: ["netView", "navNet"], music: ["musicView", "navMusic"], set: ["setView", "navSet"] };
+  const VIEWS = { code: ["codeView", "navCode"], top: ["topView", "navTop"], flags: ["flagsView", "navFlags"], presets: ["presetView", "navPresets"], opt: ["optView", "navOpt"], srv: ["srvView", "navSrv"], home: ["homeView", "navHome"], net: ["netView", "navNet"], music: ["musicView", "navMusic"], set: ["setView", "navSet"] };
   const show = v => { $("empty").hidden = true; for (const k in VIEWS) { $(VIEWS[k][0]).hidden = k !== v; $(VIEWS[k][1]).classList.toggle("on", k === v); } moveInd(); };
   const openFlags = async () => {
     show("flags");
@@ -1083,6 +1096,14 @@ if (MODE === "client") {
     $("navOpt").addEventListener("click", () => window.blossom.settings.load().then(s => paintMode(s.cfg.gameMode)));
     $("gMode").onclick = async () => { const on = !$("gMode").dataset.on; await window.blossom.settings.save({ gameMode: on }); paintMode(on); };
   }
+  const top = window.blossom && window.blossom.top;
+  const paintTop = list => { const box = $("topList"); box.textContent = "";
+    if (!list.length) { const p = document.createElement("p"); p.textContent = "Nothing yet. Your games appear here after you play."; box.append(p); return; }
+    for (const g of list.slice(0, 4)) { const row = document.createElement("div"), d = document.createElement("div"), t = document.createElement("b"), m = document.createElement("span"), b = document.createElement("button");
+      row.className = "srow"; t.textContent = g.name; m.className = "m"; m.textContent = "Joined " + g.n + (g.n === 1 ? " time" : " times"); d.append(t, m);
+      b.className = "btn pri"; b.textContent = "Play"; b.onclick = async () => { const r = await top.play(g.id); toast(r.ok ? "Opening " + g.name + "..." : r.error, r.ok ? "ok" : "err"); }; row.append(d, b); box.append(row); } };
+  const loadTop = () => top && top.list().then(paintTop).catch(() => {});
+  paintTop([]); loadTop(); $("navTop").onclick = () => { show("top"); loadTop(); }; setInterval(() => { if (!document.hidden) loadTop(); }, 30000);
   $("sGo").onclick = async () => {
     if (!srv) return; $("sGo").disabled = true; $("srvList").textContent = ""; sInfo("Searching...");
     try {
@@ -1168,8 +1189,7 @@ if (MODE === "client") {
 
   // =================== Rifiniture: icone, indicatore, onde, notifiche, numeri, parallasse ===================
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ICONS = {
-    navHome: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  const ICONS = { navCode: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>', navTop: '<path d="M5 21V11M12 21V4M19 21v-7"/>', navHome: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
     navFlags: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
     navPresets: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
     navOpt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
@@ -1228,6 +1248,16 @@ if (MODE === "client") {
   $("hello").textContent = hr < 5 ? "Good night" : hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
   if (window.blossom && window.blossom.acct) window.blossom.acct.load().then(a => { if (a && a.linked) $("hello").textContent += ", " + (a.displayName || a.name); }).catch(() => {});
   $("navHome").onclick = () => show("home");
+  if (cfg.intro !== false) { const hi = document.createElement("div"); hi.id = "hi";
+    const a = document.createElement("b"), c = document.createElement("span"); a.textContent = "Blossom Client"; c.textContent = "No password. No cookies. Code you can read.";
+    hi.append(a, c); hi.onclick = () => hi.remove(); document.body.append(hi); setTimeout(() => hi.remove(), 3800); }
+  $("navCode").onclick = () => show("code");
+  const paintAuto = on => { const b = $("aSrv"); b.textContent = on ? "On" : "Off"; b.className = on ? "btn pri" : "btn"; b.dataset.on = on ? "1" : ""; };
+  if (window.blossom && window.blossom.settings) {
+    window.blossom.settings.load().then(s => paintAuto(s.cfg.autoServer)).catch(() => {});
+    $("aSrv").onclick = async () => { const on = !$("aSrv").dataset.on; await window.blossom.settings.save({ autoServer: on }); paintAuto(on); };
+  }
+  document.querySelectorAll("[data-source]").forEach(b => b.onclick = () => window.blossom && window.blossom.source());
   show("home");
 }
 if (MODE === "menu") {
