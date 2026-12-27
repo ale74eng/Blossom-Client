@@ -290,7 +290,20 @@ input[type=range]{transition:filter .3s}input[type=range]:hover{filter:brightnes
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 #side .navbtn{margin-top:4px!important;padding-top:8px;padding-bottom:8px}
 #topList .srow{display:flex;justify-content:space-between;align-items:center}#topList .srow div{display:flex;flex-direction:column}
-#nav{overflow-y:auto;min-height:0}#nav .navbtn{flex:none}
+#nav{overflow-y:auto;overflow-x:hidden;min-height:0;flex:1 1 0;scrollbar-width:thin;scrollbar-color:#ffffff22 transparent}
+#nav .navbtn{flex:none;margin-top:2px!important;padding-top:6px!important;padding-bottom:6px!important;min-height:0}
+#status{flex:none}
+#shCode{box-sizing:border-box;width:100%;background:#14090f;color:#f5e6ee;border:1px solid #ffffff30;border-radius:10px;padding:10px;resize:vertical;font:12px Consolas,monospace}
+#bloom{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1000;background:#000;transition:opacity .7s,transform .7s}
+#bloom.out{opacity:0;transform:scale(1.05);pointer-events:none}
+#main h2{font-size:28px;letter-spacing:-.02em;margin:0 0 18px}
+.card{border-radius:18px;background:linear-gradient(160deg,rgba(var(--lr),.07),#09040a 55%);box-shadow:0 12px 34px rgba(0,0,0,.45)}
+.card:hover{border-color:rgba(var(--lr),.42)}
+.btn{border-radius:999px;font-weight:600;transition:transform .2s,box-shadow .3s,filter .2s}
+.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 18px rgba(var(--ar),.35)}
+.btn.pri{background:linear-gradient(135deg,rgb(var(--ar)),rgba(var(--ar),.72));text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.navbtn.on{font-weight:700}
+.hideme{display:none!important}
 </style>
 </head>
 <body>
@@ -856,7 +869,7 @@ function applyMusic(st) {
 }
 
 // ------------------------------------------------------------------ ciclo
-const close = () => window.close();
+const close = () => (window.parent !== window ? window.parent.postMessage("intro-done", "*") : window.close());
 const act = what => { if (window.blossom) window.blossom[what](); };
 let t = 0, last = performance.now();
 function tick(now) {
@@ -1262,9 +1275,12 @@ if (MODE === "client") {
   $("hello").textContent = hr < 5 ? "Good night" : hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
   if (window.blossom && window.blossom.acct) window.blossom.acct.load().then(a => { if (a && a.linked) $("hello").textContent += ", " + (a.displayName || a.name); }).catch(() => {});
   $("navHome").onclick = () => show("home");
-  if (cfg.intro !== false) { const hi = document.createElement("div"); hi.id = "hi";
-    const a = document.createElement("b"), c = document.createElement("span"); a.textContent = "Blossom Client"; c.textContent = "No password. No cookies. Code you can read.";
-    hi.append(a, c); hi.onclick = () => hi.remove(); document.body.append(hi); setTimeout(() => hi.remove(), 3800); }
+  if (cfg.intro !== false) {                          // la rosa sboccia sopra il client, poi sfuma nella Home
+    const hi = document.createElement("iframe"); hi.id = "bloom";
+    hi.src = "blossom_app.html#" + encodeURIComponent(JSON.stringify(Object.assign({}, cfg, { mode: "intro" })));
+    const done = () => { hi.classList.add("out"); setTimeout(() => hi.remove(), 800); };
+    window.addEventListener("message", e => { if (e.source === hi.contentWindow && e.data === "intro-done") done(); });
+    document.body.append(hi); setTimeout(done, 15000); }
   $("navCode").onclick = () => show("code");
   const paintAuto = on => { const b = $("aSrv"); b.textContent = on ? "On" : "Off"; b.className = on ? "btn pri" : "btn"; b.dataset.on = on ? "1" : ""; };
   if (window.blossom && window.blossom.settings) {
@@ -1272,6 +1288,7 @@ if (MODE === "client") {
     $("aSrv").onclick = async () => { const on = !$("aSrv").dataset.on; await window.blossom.settings.save({ autoServer: on }); paintAuto(on); };
   }
   document.querySelectorAll("[data-source]").forEach(b => b.onclick = () => window.blossom && window.blossom.source());
+  const w = $("sWel"); (w.closest(".row,.opt,.set") || w.parentElement).classList.add("hideme");
   show("home");
 }
 if (MODE === "menu") {

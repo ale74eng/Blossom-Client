@@ -16,7 +16,7 @@ const updater = require("./updater");
 const { Presence, buildActivity } = require("./discord");
 
 const arg = n => { const a = process.argv.find(x => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : null; };
-const STAGE = arg("stage") || "start";
+const STAGE = arg("stage") || "start";   // una sola finestra: intro dentro il client
 const BASE = app.isPackaged ? path.dirname(process.execPath) : __dirname;
 app.setPath("userData", path.join(os.tmpdir(), "BlossomClient-" + STAGE));
 
@@ -78,19 +78,6 @@ function openWin(mode, cfg, onClosed) {
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   const cfg = readCfg();
-  if (STAGE === "start") {
-    const next = cfg.welcome === false ? "client" : "menu";            // "Welcome screen" disattivata: si va dritti al client
-    if (cfg.intro === false) return goto(next);
-    if (await pythonIntro()) return goto(next);
-    return openWin("intro", cfg, () => goto(next));         // riserva: stessa intro dentro l'app
-  }
-  if (STAGE === "menu") {
-    let next = null;
-    const win = openWin("menu", cfg, () => (next ? goto(next) : app.quit()));
-    ipcMain.on("blossom-open", () => { next = "client"; win.close(); });
-    ipcMain.on("blossom-exit", () => { win.close(); });
-    return;
-  }
   // client: salva/legge il testo delle flag e le applica a Roblox
   const flagsFile = path.join(app.getPath("appData"), "BlossomClient", "flags.txt");
   const local = process.env.LOCALAPPDATA;
@@ -351,7 +338,7 @@ app.whenReady().then(async () => {
     gameHide();
     return Object.assign(r, { launched: true });
   });
-  const win = openWin("client", cfg, () => app.quit());
+  const win = openWin("client", STAGE === "client" ? Object.assign({}, cfg, { intro: false }) : cfg, () => app.quit());   // avvio con Windows: niente intro
 
   // ---- Musica: legge i controlli multimediali di Windows. Chiudendo la finestra resta un mini player + icona vicino all'orologio.
   const mediaDir = path.join(app.getPath("appData"), "BlossomClient");
