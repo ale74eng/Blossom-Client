@@ -199,6 +199,18 @@ app.whenReady().then(async () => {
   // Regole Roblox (11/12/2026): niente lettura dei log, niente modifiche a cursori e suoni
   try { fs.rmSync(path.join(path.dirname(flagsFile), "played.json"), { force: true }); } catch (e) {}
   for (const rels of [extras.CUR, extras.SND]) try { extras.put(flags.targets(local), rels, null); } catch (e) {}   // rimette gli originali
+  const myFile = path.join(path.dirname(flagsFile), "mine.json");
+  const mine = () => { try { return Object.assign({ light: false, profiles: {} }, JSON.parse(fs.readFileSync(myFile, "utf8"))); } catch (e) { return { light: false, profiles: {} }; } };
+  ipcMain.handle("mine", (e, d) => {
+    if (d) { try { fs.mkdirSync(path.dirname(myFile), { recursive: true }); fs.writeFileSync(myFile, JSON.stringify(d)); } catch (x) {} }
+    return mine();
+  });
+  let prev = null;
+  ipcMain.handle("pc", () => {
+    const now = os.cpus().reduce((a, c) => { const t = Object.values(c.times).reduce((x, y) => x + y, 0); return [a[0] + c.times.idle, a[1] + t]; }, [0, 0]);
+    const cpu = prev && now[1] > prev[1] ? Math.round(100 * (1 - (now[0] - prev[0]) / (now[1] - prev[1]))) : null; prev = now;
+    return { cpu, used: (os.totalmem() - os.freemem()) / 1073741824, total: os.totalmem() / 1073741824 };
+  });
   ipcMain.handle("open-source", () => shell.openExternal("https://github.com/ale74eng/Blossom-Client"));
   const overlay = text => {                                    // avviso in alto a destra, sopra al gioco
     try {

@@ -319,12 +319,16 @@ body.idle *,body.idle *::before,body.idle *::after{animation-play-state:paused!i
 #side,#main{background:rgba(9,4,9,.94)!important}
 #homeView button,#homeView [class*=tile]{background-color:#0f080e}
 #navTop,#navCur,#navAuto{display:none!important}
+body.light *{animation:none!important;transition:none!important}
+body.light canvas{display:none!important}
+#pName{background:#14090f;color:#fff;border:1px solid #ffffff30;border-radius:999px;padding:9px 14px}
+#pList .srow{display:flex;gap:8px;align-items:center}#pList b{flex:1}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="app">
-  <aside class="panel" id="side"><div class="brand">Blossom Client</div><div class="nav" id="nav"><button class="navbtn" id="navHome">Home</button><button class="navbtn" id="navFlags" style="margin-top:6px">FastFlag</button><button class="navbtn" id="navPresets" style="margin-top:6px">Preset FastFlag</button><button class="navbtn" id="navOpt" style="margin-top:6px">Optimizer</button><button class="navbtn" id="navSrv" style="margin-top:6px">Server Finder</button><button class="navbtn" id="navTop" style="margin-top:6px">Most played</button><button class="navbtn" id="navCur" style="margin-top:6px">Cursors &amp; Sounds</button><button class="navbtn" id="navShare" style="margin-top:6px">Share Preset</button><button class="navbtn" id="navAuto" style="margin-top:6px">Auto Server</button><button class="navbtn" id="navNet" style="margin-top:6px">Speed Test</button><button class="navbtn" id="navMusic" style="margin-top:6px">Music</button><button class="navbtn" id="navSet" style="margin-top:6px">Settings</button><button class="navbtn" id="navCode" style="margin-top:6px">Open Source</button></div><div id="status"><div class="stt">Status</div>
+  <aside class="panel" id="side"><div class="brand">Blossom Client</div><div class="nav" id="nav"><button class="navbtn" id="navHome">Home</button><button class="navbtn" id="navFlags" style="margin-top:6px">FastFlag</button><button class="navbtn" id="navPresets" style="margin-top:6px">Preset FastFlag</button><button class="navbtn" id="navOpt" style="margin-top:6px">Optimizer</button><button class="navbtn" id="navSrv" style="margin-top:6px">Server Finder</button><button class="navbtn" id="navTop" style="margin-top:6px">Most played</button><button class="navbtn" id="navCur" style="margin-top:6px">Cursors &amp; Sounds</button><button class="navbtn" id="navShare" style="margin-top:6px">Share Preset</button><button class="navbtn" id="navAuto" style="margin-top:6px">Auto Server</button><button class="navbtn" id="navProf" style="margin-top:6px">Profiles</button><button class="navbtn" id="navPc" style="margin-top:6px">PC Monitor</button><button class="navbtn" id="navNet" style="margin-top:6px">Speed Test</button><button class="navbtn" id="navMusic" style="margin-top:6px">Music</button><button class="navbtn" id="navSet" style="margin-top:6px">Settings</button><button class="navbtn" id="navCode" style="margin-top:6px">Open Source</button></div><div id="status"><div class="stt">Status</div>
       <div class="st"><span><i class="dot" id="dRb"></i>Roblox</span><b id="vRb">-</b></div>
       <div class="st"><span><i class="dot" id="dRun"></i>Game</span><b id="vRun">-</b></div>
       <div class="st"><span><i class="dot" id="dFl"></i>Flags</span><b id="vFl">-</b></div></div>
@@ -362,6 +366,7 @@ body.idle *,body.idle *::before,body.idle *::after{animation-play-state:paused!i
         <div class="set"><div class="sl">Glow</div><label class="sw"><input type="checkbox" id="sGlow"><i></i></label></div>
         <div class="set"><div class="sl">Sparkles</div><label class="sw"><input type="checkbox" id="sSpk"><i></i></label></div>
       </div>
+      <div class="card"><h3>Performance</h3><p>Stops the background and all animations.</p><button class="btn" id="lightBtn">Light mode: OFF</button></div>
       <div class="card"><h3>Startup</h3>
         <div class="set"><div class="sl">Intro animation<small>Play the rose animation when Blossom Client starts.</small></div><label class="sw"><input type="checkbox" id="sIntro"><i></i></label></div>
         <div class="set"><div class="sl">Welcome screen<small>Show the Open Blossom Client / Exit screen. Off opens the client directly.</small></div><label class="sw"><input type="checkbox" id="sWel"><i></i></label></div>
@@ -434,6 +439,8 @@ body.idle *,body.idle *::before,body.idle *::after{animation-play-state:paused!i
     <section id="curView" hidden style="flex:1;padding:70px 30px 30px;overflow:auto"><h2>Cursors &amp; Sounds</h2><div class="card"><p>Close Roblox first.</p><p>Cursor</p><button class="btn pri" id="cPink" style="margin:4px">Pink dot</button><button class="btn pri" id="cWhite" style="margin:4px">White dot</button><button class="btn pri" id="cCyan" style="margin:4px">Cyan dot</button><button class="btn pri" id="cFile" style="margin:4px">My PNG</button><button class="btn pri" id="cReset" style="margin:4px">Original</button><p>Death sound</p><button class="btn pri" id="sFile" style="margin:4px">My OGG</button><button class="btn pri" id="sReset" style="margin:4px">Original</button><p id="curMsg"></p></div></section>
     <section id="shareView" hidden style="flex:1;padding:70px 30px 30px;overflow:auto"><h2>Share Preset</h2><div class="card"><p>Copy your FastFlags as a code, or paste a friend’s code.</p><textarea id="shCode" rows="6" style="width:100%"></textarea><br><button class="btn pri" id="shMake" style="margin:4px">Create code</button><button class="btn pri" id="shLoad" style="margin:4px">Load code</button><p id="shMsg"></p></div></section>
     <section id="autoView" hidden style="flex:1;padding:70px 30px 30px;overflow:auto"><h2>Auto Server</h2><div class="card"><p>When you start a game from <b>Most played</b>, Blossom joins the public server with the lowest ping Roblox lists and tells you at the top right. That ping is the server’s average, not a test of your line.</p><button class="btn pri" id="auBtn" style="margin:4px">...</button></div></section>
+    <section id="profView" hidden style="flex:1;padding:70px 30px 30px;overflow:auto"><h2>Profiles</h2><div class="card"><p>Save what is in the FastFlag box under a name, then load it whenever you want.</p><input id="pName" maxlength="30" placeholder="Profile name"> <button class="btn pri" id="pSave">Save</button><div id="pList"></div><p id="pMsg"></p></div></section>
+    <section id="pcView" hidden style="flex:1;padding:70px 30px 30px;overflow:auto"><h2>PC Monitor</h2><div class="card"><p>Processor</p><h2 id="pcCpu">-</h2><p>Memory</p><h2 id="pcRam">-</h2></div></section>
     <section id="codeView" hidden style="flex:1;padding:70px 30px 30px;overflow:auto"><h2>Open Source</h2><div class="card"><p>The code is public: you can check what Blossom does.</p><div class="row"><button class="btn pri" data-source>View code on GitHub</button></div></div></section>
     <section id="srvView" hidden>
       <h2>Server Finder</h2>
@@ -892,6 +899,7 @@ function tick(now) {
   const dt = now - last; if (dt < (MODE === "client" ? 48 : 32)) return;
   if (MODE === "client" && !dirty && (document.hidden || !document.hasFocus())) { last = now; return; }
   if (!dirty && now - last < (MODE === "client" ? 95 : 40)) return;   // sfondo a ~20 fps: molta meno CPU   // in secondo piano (es. mentre giochi): sfondo fermo
+  if (MODE === "client" && document.body.classList.contains("light")) return;
   dirty = false;
   last = now; t += Math.min(dt, 100) / 1000 * SPEED;
   if (MODE === "menu") { sceneMenu(t); return; }
@@ -926,7 +934,7 @@ if (MODE === "client") {
   const $ = id => document.getElementById(id), api = window.blossom && window.blossom.flags;
   const say = (msg, cls) => { const e = $("flagStatus"); e.textContent = msg || ""; e.className = cls || ""; if (msg && (cls === "ok" || cls === "err")) toast(msg, cls); };
   let loaded = false;
-  const VIEWS = { cur: ["curView", "navCur"], share: ["shareView", "navShare"], auto: ["autoView", "navAuto"], code: ["codeView", "navCode"], top: ["topView", "navTop"], flags: ["flagsView", "navFlags"], presets: ["presetView", "navPresets"], opt: ["optView", "navOpt"], srv: ["srvView", "navSrv"], home: ["homeView", "navHome"], net: ["netView", "navNet"], music: ["musicView", "navMusic"], set: ["setView", "navSet"] };
+  const VIEWS = { prof: ["profView", "navProf"], pc: ["pcView", "navPc"], cur: ["curView", "navCur"], share: ["shareView", "navShare"], auto: ["autoView", "navAuto"], code: ["codeView", "navCode"], top: ["topView", "navTop"], flags: ["flagsView", "navFlags"], presets: ["presetView", "navPresets"], opt: ["optView", "navOpt"], srv: ["srvView", "navSrv"], home: ["homeView", "navHome"], net: ["netView", "navNet"], music: ["musicView", "navMusic"], set: ["setView", "navSet"] };
   const show = v => { $("empty").hidden = true; for (const k in VIEWS) { $(VIEWS[k][0]).hidden = k !== v; $(VIEWS[k][1]).classList.toggle("on", k === v); } moveInd(); };
   const openFlags = async () => {
     show("flags");
@@ -1139,6 +1147,25 @@ if (MODE === "client") {
   const auPaint = on => { $("auBtn").textContent = on ? "Auto Server: ON" : "Auto Server: OFF"; $("auBtn").dataset.on = on ? "1" : ""; };
   $("navAuto").addEventListener("click", () => window.blossom.settings.load().then(s => auPaint(s.cfg.autoServer)));
   $("auBtn").onclick = async () => { const on = !$("auBtn").dataset.on; await window.blossom.settings.save({ autoServer: on }); auPaint(on); };
+  const B = window.blossom;
+  if (B && B.mine) {
+    let data = { light: false, profiles: {} };
+    const light = () => { document.body.classList.toggle("light", data.light); $("lightBtn").textContent = data.light ? "Light mode: ON" : "Light mode: OFF"; };
+    const paint = () => { $("pList").textContent = ""; for (const n of Object.keys(data.profiles)) {
+      const row = document.createElement("div"), t = document.createElement("b"), l = document.createElement("button"), x = document.createElement("button");
+      row.className = "srow"; t.textContent = n; l.className = "btn pri"; l.textContent = "Load"; x.className = "btn"; x.textContent = "Delete";
+      l.onclick = () => { $("flagText").value = data.profiles[n]; $("flagText").dispatchEvent(new Event("input")); $("pMsg").textContent = "Loaded in FastFlag. Press Apply there."; };
+      x.onclick = async () => { delete data.profiles[n]; await B.mine(data); paint(); };
+      row.append(t, l, x); $("pList").append(row); } };
+    B.mine().then(d => { data = d; light(); paint(); });
+    $("pSave").onclick = async () => { const n = $("pName").value.trim(), v = $("flagText").value.trim();
+      if (!n || !v) return $("pMsg").textContent = "Write a name, and put some flags in FastFlag first.";
+      data.profiles[n] = v; await B.mine(data); paint(); $("pMsg").textContent = "Saved."; };
+    $("lightBtn").onclick = async () => { data.light = !data.light; light(); await B.mine(data); };
+    const pc = () => B.pc().then(r => { $("pcCpu").textContent = r.cpu === null ? "..." : r.cpu + "%"; $("pcRam").textContent = r.used.toFixed(1) + " / " + r.total.toFixed(1) + " GB"; });
+    $("navProf").onclick = () => show("prof"); $("navPc").onclick = () => { show("pc"); pc(); };
+    setInterval(() => { if (!document.hidden && !$("pcView").hidden) pc(); }, 2000);
+  }
   const top = window.blossom && window.blossom.top;
   const paintTop = list => { const box = $("topList"); box.textContent = "";
     if (!list.length) { const p = document.createElement("p"); p.textContent = "Nothing yet. Your games appear here after you play."; box.append(p); return; }
@@ -1232,7 +1259,7 @@ if (MODE === "client") {
 
   // =================== Rifiniture: icone, indicatore, onde, notifiche, numeri, parallasse ===================
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ICONS = { navCur: '<path d="M5 3l14 8-6 2-3 6z"/>', navShare: '<path d="M12 3v12M7 8l5-5 5 5M5 14v7h14v-7"/>', navAuto: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>', navCode: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>', navTop: '<path d="M5 21V11M12 21V4M19 21v-7"/>', navHome: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  const ICONS = { navProf: '<path d="M6 3h12v18l-6-4-6 4z"/>', navPc: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 21h8M12 16v5"/>', navCur: '<path d="M5 3l14 8-6 2-3 6z"/>', navShare: '<path d="M12 3v12M7 8l5-5 5 5M5 14v7h14v-7"/>', navAuto: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>', navCode: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>', navTop: '<path d="M5 21V11M12 21V4M19 21v-7"/>', navHome: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
     navFlags: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
     navPresets: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
     navOpt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
