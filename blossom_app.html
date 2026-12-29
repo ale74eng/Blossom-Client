@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>Blossom Client</title>
+<title>Blossom Launcher</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden}
@@ -323,12 +323,29 @@ body.light *{animation:none!important;transition:none!important}
 body.light canvas{display:none!important}
 #pName{background:#14090f;color:#fff;border:1px solid #ffffff30;border-radius:999px;padding:9px 14px}
 #pList .srow{display:flex;gap:8px;align-items:center}#pList b{flex:1}
+#navSrv,[data-go="navSrv"],#navProf,#navShare,#navPc,#acct{display:none!important}
+/* 2.6 */
+body{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+body>canvas,#c{opacity:.38}
+#side{border:0!important;border-radius:22px;background:rgba(16,9,15,.96)!important}
+#main{border:1px solid #ffffff0d!important;border-radius:22px;background:radial-gradient(90% 55% at 50% -10%,rgba(var(--ar),.2),transparent 70%),rgba(10,6,10,.96)!important}
+.brand{letter-spacing:-.03em}.brand+*{border-top:0!important}
+.navbtn{border-radius:12px!important;border:0!important}
+.navbtn:hover{background:#ffffff0a}
+.navbtn.on{background:rgba(var(--ar),.22)!important;box-shadow:inset 3px 0 0 rgb(var(--ar))!important}
+.card,#homeView .hcard{background:#ffffff08!important;border:1px solid #ffffff12!important;border-radius:20px!important;box-shadow:none!important}
+#homeView .hcard{transition:transform .2s,border-color .2s,background .2s}
+#homeView .hcard:hover{transform:translateY(-3px);border-color:rgba(var(--ar),.7)!important}
+#homeView .hcard:first-child{background:linear-gradient(135deg,rgba(var(--ar),.55),rgba(var(--ar),.12))!important}
+.btn{border-radius:12px}
+input:not([type=checkbox]):not([type=range]),textarea{border-radius:12px!important;border:1px solid #ffffff18!important;background:#0000006b!important}
+input:focus,textarea:focus{border-color:rgb(var(--ar))!important;outline:none}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="app">
-  <aside class="panel" id="side"><div class="brand">Blossom Client</div><div class="nav" id="nav"><button class="navbtn" id="navHome">Home</button><button class="navbtn" id="navFlags" style="margin-top:6px">FastFlag</button><button class="navbtn" id="navPresets" style="margin-top:6px">Preset FastFlag</button><button class="navbtn" id="navOpt" style="margin-top:6px">Optimizer</button><button class="navbtn" id="navSrv" style="margin-top:6px">Server Finder</button><button class="navbtn" id="navTop" style="margin-top:6px">Most played</button><button class="navbtn" id="navCur" style="margin-top:6px">Cursors &amp; Sounds</button><button class="navbtn" id="navShare" style="margin-top:6px">Share Preset</button><button class="navbtn" id="navAuto" style="margin-top:6px">Auto Server</button><button class="navbtn" id="navProf" style="margin-top:6px">Profiles</button><button class="navbtn" id="navPc" style="margin-top:6px">PC Monitor</button><button class="navbtn" id="navNet" style="margin-top:6px">Speed Test</button><button class="navbtn" id="navMusic" style="margin-top:6px">Music</button><button class="navbtn" id="navSet" style="margin-top:6px">Settings</button><button class="navbtn" id="navCode" style="margin-top:6px">Open Source</button></div><div id="status"><div class="stt">Status</div>
+  <aside class="panel" id="side"><div class="brand">Blossom Launcher</div><div class="nav" id="nav"><button class="navbtn" id="navHome">Home</button><button class="navbtn" id="navFlags" style="margin-top:6px">FastFlag</button><button class="navbtn" id="navPresets" style="margin-top:6px">Preset FastFlag</button><button class="navbtn" id="navOpt" style="margin-top:6px">Optimizer</button><button class="navbtn" id="navSrv" style="margin-top:6px">Server Finder</button><button class="navbtn" id="navTop" style="margin-top:6px">Most played</button><button class="navbtn" id="navCur" style="margin-top:6px">Cursors &amp; Sounds</button><button class="navbtn" id="navShare" style="margin-top:6px">Share Preset</button><button class="navbtn" id="navAuto" style="margin-top:6px">Auto Server</button><button class="navbtn" id="navProf" style="margin-top:6px">Profiles</button><button class="navbtn" id="navPc" style="margin-top:6px">PC Monitor</button><button class="navbtn" id="navNet" style="margin-top:6px">Speed Test</button><button class="navbtn" id="navMusic" style="margin-top:6px">Music</button><button class="navbtn" id="navSet" style="margin-top:6px">Settings</button><button class="navbtn" id="navCode" style="margin-top:6px">Open Source</button></div><div id="status"><div class="stt">Status</div>
       <div class="st"><span><i class="dot" id="dRb"></i>Roblox</span><b id="vRb">-</b></div>
       <div class="st"><span><i class="dot" id="dRun"></i>Game</span><b id="vRun">-</b></div>
       <div class="st"><span><i class="dot" id="dFl"></i>Flags</span><b id="vFl">-</b></div></div>
@@ -366,18 +383,19 @@ body.light canvas{display:none!important}
         <div class="set"><div class="sl">Glow</div><label class="sw"><input type="checkbox" id="sGlow"><i></i></label></div>
         <div class="set"><div class="sl">Sparkles</div><label class="sw"><input type="checkbox" id="sSpk"><i></i></label></div>
       </div>
+      <div class="card"><h3>Backup</h3><p>Save your profiles and settings to a file, or restore them.</p><button class="btn pri" id="bkSave">Export</button> <button class="btn" id="bkLoad">Import</button><input type="file" id="bkFile" accept=".json" hidden><p id="bkMsg"></p></div>
       <div class="card"><h3>Performance</h3><p>Stops the background and all animations.</p><button class="btn" id="lightBtn">Light mode: OFF</button></div>
       <div class="card"><h3>Startup</h3>
-        <div class="set"><div class="sl">Intro animation<small>Play the rose animation when Blossom Client starts.</small></div><label class="sw"><input type="checkbox" id="sIntro"><i></i></label></div>
-        <div class="set"><div class="sl">Welcome screen<small>Show the Open Blossom Client / Exit screen. Off opens the client directly.</small></div><label class="sw"><input type="checkbox" id="sWel"><i></i></label></div>
-        <div class="set"><div class="sl">Start with Windows<small>Open Blossom Client automatically when you sign in to Windows.</small></div><label class="sw"><input type="checkbox" id="sWin"><i></i></label></div>
+        <div class="set"><div class="sl">Intro animation<small>Play the rose animation when Blossom Launcher starts.</small></div><label class="sw"><input type="checkbox" id="sIntro"><i></i></label></div>
+        <div class="set"><div class="sl">Welcome screen<small>Show the Open Blossom Launcher / Exit screen. Off opens the client directly.</small></div><label class="sw"><input type="checkbox" id="sWel"><i></i></label></div>
+        <div class="set"><div class="sl">Start with Windows<small>Open Blossom Launcher automatically when you sign in to Windows.</small></div><label class="sw"><input type="checkbox" id="sWin"><i></i></label></div>
       </div>
       <div class="card"><h3>Roblox</h3>
         <div class="set"><div class="sl">Re-apply flags after Roblox updates<small>Roblox forgets your flags on every update. Blossom puts them back automatically while it is running.</small></div><label class="sw"><input type="checkbox" id="sAuto"><i></i></label></div>
         <div class="set"><div class="sl">Keep running in the tray<small>Closing the window keeps Blossom running next to the clock, so flags are re-applied even when you only play Roblox.</small></div><label class="sw"><input type="checkbox" id="sBg"><i></i></label></div>
       </div>
       <div class="card"><h3>Updates</h3>
-        <div class="set"><div class="sl">Blossom Client <span id="upCur">1.0.0</span><small id="upMsg">Check if a newer version is available.</small></div><button class="btn" id="upCheck">Check for updates</button></div>
+        <div class="set"><div class="sl">Blossom Launcher <span id="upCur">1.0.0</span><small id="upMsg">Check if a newer version is available.</small></div><button class="btn" id="upCheck">Check for updates</button></div>
         <div class="set" id="upSrcRow" hidden><div class="sl">Update source<small>Where new versions are published: a GitHub repository like owner/name, or a link to latest.json.</small></div><input class="inp" id="upSrc" placeholder="owner/name or https://..." spellcheck="false" maxlength="300" style="width:250px"></div>
         <div id="upAvail" hidden style="padding:4px 0 8px;border-top:1px solid rgba(var(--lr),.1)">
           <div class="sl" id="upTitle" style="margin-top:14px"></div><pre id="upNotes"></pre>
@@ -386,7 +404,7 @@ body.light canvas{display:none!important}
         <div class="set"><div class="sl">Check automatically<small>Looks for a new version when Blossom starts.</small></div><label class="sw"><input type="checkbox" id="sUpd"><i></i></label></div>
       </div>
       <div class="card"><h3>Discord</h3>
-        <div class="set"><div class="sl">Show my activity on Discord<small>Friends see "Playing Roblox" with Blossom Client. Off by default; needs the Discord app open on this PC.</small></div><label class="sw"><input type="checkbox" id="sDisc"><i></i></label></div>
+        <div class="set"><div class="sl">Show my activity on Discord<small>Friends see "Playing Roblox" with Blossom Launcher. Off by default; needs the Discord app open on this PC.</small></div><label class="sw"><input type="checkbox" id="sDisc"><i></i></label></div>
         <div class="set"><div class="sl">Show the song I'm listening to<small>Adds the song title to your Discord status.</small></div><label class="sw"><input type="checkbox" id="sDiscM"><i></i></label></div>
         <div class="set"><div class="sl">Discord application ID<small>Create a free app at discord.com/developers and paste its Application ID. Upload the rose image as an art asset named "blossom".</small></div><input class="inp" id="sDiscId" placeholder="e.g. 123456789012345678" maxlength="25" spellcheck="false" style="width:230px"></div>
         <div class="set"><div class="sl" id="sDiscSt" style="font-weight:400;font-size:12.5px;color:rgba(246,220,233,.6)">Discord is off.</div></div>
@@ -469,7 +487,7 @@ body.light canvas{display:none!important}
   <div class="wmain"><div class="wttl" id="wTitle">Nothing is playing</div><div class="wart" id="wArtist"></div>
     <div class="wctl"><button class="cb" id="wPrev" aria-label="Previous"></button><button class="cb big" id="wPlay" aria-label="Play or pause"></button><button class="cb" id="wNext" aria-label="Next"></button></div></div></div>
 <div id="fade"></div>
-<div id="menu"><button id="bOpen">Open Blossom Client</button><button id="bExit">Exit</button></div>
+<div id="menu"><button id="bOpen">Open Blossom Launcher</button><button id="bExit">Exit</button></div>
 <script>
 (() => {
 const DEFAULTS = {palette:"Rosa", message:"let it bloom", spin:0.6, size:0.37, tilt:34, speed:1.0,
@@ -1155,17 +1173,37 @@ if (MODE === "client") {
       const row = document.createElement("div"), t = document.createElement("b"), l = document.createElement("button"), x = document.createElement("button");
       row.className = "srow"; t.textContent = n; l.className = "btn pri"; l.textContent = "Load"; x.className = "btn"; x.textContent = "Delete";
       l.onclick = () => { $("flagText").value = data.profiles[n]; $("flagText").dispatchEvent(new Event("input")); $("pMsg").textContent = "Loaded in FastFlag. Press Apply there."; };
-      x.onclick = async () => { delete data.profiles[n]; await B.mine(data); paint(); };
+      x.onclick = async () => { delete data.profiles[n]; await B.mine(Object.assign(await B.mine(), data)); paint(); };
       row.append(t, l, x); $("pList").append(row); } };
     B.mine().then(d => { data = d; light(); paint(); });
     $("pSave").onclick = async () => { const n = $("pName").value.trim(), v = $("flagText").value.trim();
       if (!n || !v) return $("pMsg").textContent = "Write a name, and put some flags in FastFlag first.";
-      data.profiles[n] = v; await B.mine(data); paint(); $("pMsg").textContent = "Saved."; };
-    $("lightBtn").onclick = async () => { data.light = !data.light; light(); await B.mine(data); };
+      data.profiles[n] = v; await B.mine(Object.assign(await B.mine(), data)); paint(); $("pMsg").textContent = "Saved."; };
+    $("bkSave").onclick = async () => { const st = await B.settings.load(), l = document.createElement("a");
+      l.href = URL.createObjectURL(new Blob([JSON.stringify({ mine: await B.mine(), cfg: st.cfg })], { type: "application/json" })); l.download = "blossom-backup.json"; l.click(); };
+    $("bkLoad").onclick = () => $("bkFile").click();
+    $("bkFile").onchange = async () => { try { const d = JSON.parse(await $("bkFile").files[0].text()); if (!d.mine || !d.mine.profiles) throw 0;
+        await B.mine(d.mine); if (d.cfg) await B.settings.save(d.cfg); data = d.mine; light(); paint(); $("bkMsg").textContent = "Restored. Restart Blossom to apply colors."; }
+      catch (e) { $("bkMsg").textContent = "That is not a Blossom backup."; } $("bkFile").value = ""; };
+    $("lightBtn").onclick = async () => { data.light = !data.light; light(); await B.mine(Object.assign(await B.mine(), data)); };
     const pc = () => B.pc().then(r => { $("pcCpu").textContent = r.cpu === null ? "..." : r.cpu + "%"; $("pcRam").textContent = r.used.toFixed(1) + " / " + r.total.toFixed(1) + " GB"; });
     $("navProf").onclick = () => show("prof"); $("navPc").onclick = () => { show("pc"); pc(); };
     setInterval(() => { if (!document.hidden && !$("pcView").hidden) pc(); }, 2000);
   }
+  {
+    // schede: le pagine vicine stanno sotto una sola voce del menu
+    for (const [parent, tabs] of [["navFlags", [["flags","Editor"],["prof","Profiles"],["share","Share"]]], ["navNet", [["net","Speed"],["pc","PC Monitor"]]]]) {
+      for (const [key] of tabs) { const sec = $(VIEWS[key][0]), bar = document.createElement("div"); bar.style.cssText = "display:flex;gap:8px;margin-bottom:12px;flex:none";
+        for (const [k, label] of tabs) { const b = document.createElement("button"); b.className = k === key ? "btn pri" : "btn"; b.textContent = label;
+          b.onclick = () => { $(VIEWS[k][1]).click(); $(parent).classList.add("on"); }; bar.append(b); }
+        sec.prepend(bar); } }
+    if (window.blossom && window.blossom.mine) window.blossom.mine().then(d => { if (d.seen) return;
+      const box = document.createElement("div"), card = document.createElement("div"), t = document.createElement("h2"), p = document.createElement("p"), n = document.createElement("button");
+      box.style.cssText = "position:fixed;inset:0;z-index:900;background:#000d;display:flex;align-items:center;justify-content:center"; card.className = "card"; card.style.cssText = "max-width:420px;padding:28px"; n.className = "btn pri";
+      t.textContent = "Welcome to Blossom"; p.textContent = "FastFlags, profiles, PC tools and music for your Roblox sessions. No password, no cookies."; n.textContent = "Next";
+      let step = 0; n.onclick = async () => { if (!step++) { t.textContent = "Make it yours"; p.textContent = "Pick your colors in Settings. On a slower PC, turn on Light mode there too."; n.textContent = "Open Settings"; return; }
+        const now = await window.blossom.mine(); now.seen = true; await window.blossom.mine(now); box.remove(); $("navSet").click(); };
+      card.append(t, p, n); box.append(card); document.body.append(box); }); }
   const top = window.blossom && window.blossom.top;
   const paintTop = list => { const box = $("topList"); box.textContent = "";
     if (!list.length) { const p = document.createElement("p"); p.textContent = "Nothing yet. Your games appear here after you play."; box.append(p); return; }
@@ -1322,7 +1360,7 @@ if (MODE === "client") {
     const hi = document.createElement("iframe"); hi.id = "bloom";
     hi.src = "blossom_app.html#" + encodeURIComponent(JSON.stringify(Object.assign({}, cfg, { mode: "intro" })));
     const tx = document.createElement("div"), a = document.createElement("b"), c = document.createElement("span"); tx.id = "bloomText";
-    a.textContent = "Blossom Client"; c.textContent = "No password. No cookies. Code you can read."; tx.append(a, c); document.body.append(tx);
+    a.textContent = "Blossom Launcher"; c.textContent = "No password. No cookies. Code you can read."; tx.append(a, c); document.body.append(tx);
     const done = () => { hi.classList.add("out"); tx.classList.add("out"); setTimeout(() => { hi.remove(); tx.remove(); }, 800); };
     window.addEventListener("message", e => { if (e.source === hi.contentWindow && e.data === "intro-done") done(); });
     document.body.append(hi); setTimeout(done, 15000); }

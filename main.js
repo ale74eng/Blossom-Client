@@ -1,7 +1,7 @@
-// Blossom Client - lancia le tappe una dopo l'altra, ognuna in un processo/finestra a parte:
+// Blossom Launcher - lancia le tappe una dopo l'altra, ognuna in un processo/finestra a parte:
 //   start  -> intro Python (primo ciclo, poi Python si chiude del tutto)
-//   menu   -> mini app: "Open Blossom Client" / "Exit"
-//   client -> l'app Blossom Client
+//   menu   -> mini app: "Open Blossom Launcher" / "Exit"
+//   client -> l'app Blossom Launcher
 const { app, BrowserWindow, Menu, ipcMain, nativeTheme, shell, net, Tray, screen, Notification } = require("electron");
 const path = require("path"), fs = require("fs"), os = require("os");
 const { spawn } = require("child_process");
@@ -62,7 +62,7 @@ function openWin(mode, cfg, onClosed) {
     width: menu ? 440 : client ? 1100 : n, height: menu ? 560 : client ? 720 : n, useContentSize: true, fullscreen: full,
     minWidth: client ? 900 : undefined, minHeight: client ? 600 : undefined,
     resizable: !menu, maximizable: !menu, fullscreenable: !menu, backgroundColor: "#000000",
-    title: "Blossom Client", autoHideMenuBar: true, show: false, icon: path.join(__dirname, "icon256.png"),
+    title: "Blossom Launcher", autoHideMenuBar: true, show: false, icon: path.join(__dirname, "icon256.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, backgroundThrottling: true }
   });
   win.once("ready-to-show", () => win.show());
@@ -211,6 +211,8 @@ app.whenReady().then(async () => {
     const cpu = prev && now[1] > prev[1] ? Math.round(100 * (1 - (now[0] - prev[0]) / (now[1] - prev[1]))) : null; prev = now;
     return { cpu, used: (os.totalmem() - os.freemem()) / 1073741824, total: os.totalmem() / 1073741824 };
   });
+  // Rimossi per prudenza con le regole Roblox: Server Finder e ricerca account
+  setImmediate(() => { for (const c of ["acct-link", "acct-load", "acct-unlink", "games", "srv-find", "srv-join"]) ipcMain.removeHandler(c); });
   ipcMain.handle("open-source", () => shell.openExternal("https://github.com/ale74eng/Blossom-Client"));
   const overlay = text => {                                    // avviso in alto a destra, sopra al gioco
     try {
@@ -307,8 +309,8 @@ app.whenReady().then(async () => {
   const makeTray = () => {
     if (tray) return;
     try {
-      tray = new Tray(path.join(__dirname, "tray.png")); tray.setToolTip("Blossom Client");
-      tray.setContextMenu(Menu.buildFromTemplate([{ label: "Show Blossom Client", click: showMain }, { label: "Mini player", click: showWidget },
+      tray = new Tray(path.join(__dirname, "tray.png")); tray.setToolTip("Blossom Launcher");
+      tray.setContextMenu(Menu.buildFromTemplate([{ label: "Show Blossom Launcher", click: showMain }, { label: "Mini player", click: showWidget },
         { type: "separator" }, { label: "Quit", click: () => { quitting = true; app.quit(); } }]));
       tray.on("click", showMain);
     } catch (e) { tray = null; }
@@ -342,7 +344,7 @@ app.whenReady().then(async () => {
     const r = flags.sync(text, local);
     if (r.ok && r.updated > 0) {
       for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send("flags-synced", { updated: r.updated });
-      try { if (Notification.isSupported()) new Notification({ title: "Blossom Client", body: "Your flags were re-applied to the new Roblox version." }).show(); } catch (e) {}
+      try { if (Notification.isSupported()) new Notification({ title: "Blossom Launcher", body: "Your flags were re-applied to the new Roblox version." }).show(); } catch (e) {}
     }
   };
   autoSync(); setInterval(autoSync, 15000);
@@ -361,7 +363,7 @@ app.whenReady().then(async () => {
   ipcMain.handle("update-check", async () => { const r = await doCheck(); return Object.assign({ current: app.getVersion() }, r, { url: undefined, sha256: undefined }); });
   ipcMain.handle("update-install", async e => {
     if (!latestUpdate) return { ok: false, error: "No update to install. Check for updates first." };
-    const u = latestUpdate, dest = path.join(app.getPath("temp"), "BlossomClient-update", "Blossom Client Setup " + u.latest + ".exe");
+    const u = latestUpdate, dest = path.join(app.getPath("temp"), "BlossomClient-update", "Blossom Launcher Setup " + u.latest + ".exe");
     const send = d => { try { e.sender.send("update-progress", d); } catch (x) {} };
     try {
       send({ stage: "download", percent: 0 });
@@ -379,7 +381,7 @@ app.whenReady().then(async () => {
   };
   setTimeout(autoCheck, 15000); setInterval(autoCheck, 6 * 3600 * 1000);
 
-  // ---- Discord Rich Presence (spento di default): "Playing Roblox / with Blossom Client", e se vuoi anche la canzone
+  // ---- Discord Rich Presence (spento di default): "Playing Roblox / with Blossom Launcher", e se vuoi anche la canzone
   const presence = new Presence({});
   presence.on("status", s => { for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send("discord-status", s); });
   const discordId = c => c.discordId || config.discordClientId || "";

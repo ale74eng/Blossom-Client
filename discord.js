@@ -20,11 +20,11 @@ function fit(s, max = 128) {
 function buildActivity({ robloxRunning, robloxSince, track, showMusic }) {
   const song = showMusic && track && track.playing && track.title
     ? fit("Listening to " + track.title + (track.artist ? " - " + track.artist : "")) : undefined;
-  const a = { assets: { large_image: "blossom", large_text: "Blossom Client" }, instance: false };
+  const a = { assets: { large_image: "blossom", large_text: "Blossom Launcher" }, instance: false };
   if (robloxRunning) {
-    a.details = "Playing Roblox"; a.state = song || "with Blossom Client";
+    a.details = "Playing Roblox"; a.state = song || "with Blossom Launcher";
     if (robloxSince) a.timestamps = { start: Math.floor(robloxSince / 1000) };
-  } else { a.details = "Blossom Client"; a.state = song || "Ready to play"; }
+  } else { a.details = "Blossom Launcher"; a.state = song || "Ready to play"; }
   return a;
 }
 

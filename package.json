@@ -1,8 +1,8 @@
 {
   "name": "blossom-client",
-  "productName": "Blossom Client",
-  "version": "2.4.0",
-  "description": "Blossom Client",
+  "productName": "Blossom Launcher",
+  "version": "2.6.0",
+  "description": "Blossom Launcher",
   "main": "main.js",
   "build": {
     "appId": "com.blossom.client",
@@ -24,10 +24,10 @@
       "icon": "icon256.png"
     },
     "nsis": {
-      "artifactName": "Blossom-Client-App-${version}.exe",
+      "artifactName": "Blossom-Launcher-${version}.exe",
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "Blossom Client"
+      "shortcutName": "Blossom Launcher"
     }
   }
 }
