@@ -13,5 +13,5 @@ jobs:
           sed -i "s|githubRepo: \"\"|githubRepo: \"$GITHUB_REPOSITORY\"|" config.js
           npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
           npx --yes electron-builder@25.1.8 --win --publish never
-          gh release create "$GITHUB_REF_NAME" dist/*.exe --generate-notes
+          gh release create "$GITHUB_REF_NAME" dist/*.exe --generate-notes --draft
         env: { GH_TOKEN: "${{ github.token }}" }

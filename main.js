@@ -296,7 +296,7 @@ app.whenReady().then(async () => {
   const hideWidget = () => { if (widget && !widget.isDestroyed()) widget.hide(); };
   const showWidget = () => {
     if (widget && !widget.isDestroyed()) { widget.showInactive(); return; }
-    const wa = screen.getPrimaryDisplay().workArea, W = 380, H = 124;
+    const wa = screen.getPrimaryDisplay().workArea, W = 400, H = 136;
     widget = new BrowserWindow({ width: W, height: H, x: wa.x + wa.width - W - 16, y: wa.y + wa.height - H - 16, frame: false, transparent: true,
       resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false,
       icon: path.join(__dirname, "tray.png"), webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, backgroundThrottling: false } });

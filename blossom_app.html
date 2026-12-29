@@ -340,6 +340,18 @@ body>canvas,#c{opacity:.38}
 .btn{border-radius:12px}
 input:not([type=checkbox]):not([type=range]),textarea{border-radius:12px!important;border:1px solid #ffffff18!important;background:#0000006b!important}
 input:focus,textarea:focus{border-color:rgb(var(--ar))!important;outline:none}
+/* mini player */
+body.widget #wid{overflow:hidden;gap:16px;padding:14px;border-radius:24px;background:#120a10;border-color:#ffffff1f;color:#fff}
+#wid::before{content:"";position:absolute;inset:-40px;background:var(--cover,none) center/cover,radial-gradient(circle at 20% 30%,rgba(var(--ar),.7),transparent 60%);filter:blur(34px) saturate(1.5) brightness(.5);z-index:0}
+#wid>*{position:relative;z-index:1}#wid>.wx{position:absolute;z-index:2;opacity:0;transition:opacity .2s}#wid:hover>.wx{opacity:1}
+#wid .wcover{width:96px;height:96px;border-radius:18px;box-shadow:0 8px 22px #0009}
+#wid .wttl{font-size:15px}#wid .wart{color:#ffffffa8}
+.wbar{height:3px;border-radius:3px;background:#ffffff26;margin:9px 0 0;overflow:hidden}.wbar i{display:block;height:100%;width:0;background:#fff;transition:width 1s linear}
+#wid .wctl{justify-content:center;gap:18px;margin-top:8px}
+#wid .cb{background:none;border:0;box-shadow:none;transition:transform .15s,background .2s}#wid .cb:hover{background:#ffffff1f;transform:scale(1.08)}
+#wid .cb.big{background:#fff;color:#120a10}#wid .cb.big:hover{background:#fff}#wid .cb.big svg{color:#120a10;fill:currentColor}
+.player{border-radius:28px;gap:32px}.player .cover{border-radius:22px;box-shadow:0 18px 44px #000a}.player .ttl{font-size:26px;letter-spacing:-.02em}
+.player .bar{height:5px;border-radius:5px;background:#ffffff26}.player .bar i{background:#fff}
 </style>
 </head>
 <body>
@@ -484,7 +496,7 @@ input:focus,textarea:focus{border-color:rgb(var(--ar))!important;outline:none}
   </main>
 </div>
 <div id="wid"><button class="wx" id="wClose" aria-label="Hide">&times;</button><div class="wcover" id="wCover">&#9834;</div>
-  <div class="wmain"><div class="wttl" id="wTitle">Nothing is playing</div><div class="wart" id="wArtist"></div>
+  <div class="wmain"><div class="wttl" id="wTitle">Nothing is playing</div><div class="wart" id="wArtist"></div><div class="wbar"><i id="wFill"></i></div>
     <div class="wctl"><button class="cb" id="wPrev" aria-label="Previous"></button><button class="cb big" id="wPlay" aria-label="Play or pause"></button><button class="cb" id="wNext" aria-label="Next"></button></div></div></div>
 <div id="fade"></div>
 <div id="menu"><button id="bOpen">Open Blossom Launcher</button><button id="bExit">Exit</button></div>
@@ -903,6 +915,8 @@ function applyMusic(st) {
   g("mFill").style.width = on && st.dur > 0 ? Math.min(100, (st.pos / st.dur) * 100) + "%" : "0%";
   g("mPos").textContent = on ? mmss(st.pos) : "0:00"; g("mDur").textContent = on && st.dur > 0 ? mmss(st.dur) : "0:00";
   g("mPlay").innerHTML = playing ? ICON.pause : ICON.play;
+  g("wid").style.setProperty("--cover", cover ? 'url("' + cover + '")' : "none"); g("wid").classList.toggle("playing", !!playing);
+  g("wFill").style.width = g("mFill").style.width;
   g("wTitle").textContent = title; g("wArtist").textContent = on ? (st.artist || st.appName || "") : "Start music in your app";
   g("wCover").style.backgroundImage = cover ? 'url("' + cover + '")' : ""; g("wCover").textContent = cover ? "" : "\u266a";
   g("wPlay").innerHTML = playing ? ICON.pause : ICON.play;
